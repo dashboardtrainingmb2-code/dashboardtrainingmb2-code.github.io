@@ -42,26 +42,34 @@ nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:1
 nav a:hover{background:var(--soft2)}
 nav a.on{background:var(--g);color:#fff;font-weight:700}
 nav a svg{width:16px;height:16px;flex:none}
-nav .me{margin-top:auto;display:flex;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
+nav .me{margin-top:0;display:flex;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
 nav .me small{display:block;color:var(--mut);font-size:9px}
 main{display:grid;gap:14px}
 /* hero */
-.hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 28px;min-height:190px;background:linear-gradient(100deg,light-dark(#eaf6ef,#12281d) 0 45%,transparent 70%),linear-gradient(120deg,#cfe9da 0 50%,#e4f2c6 50% 72%,#d9d3f3 72%)}
-:root[data-theme=dark] .hero{background:linear-gradient(100deg,#12281d 0 45%,transparent 75%),linear-gradient(120deg,#1a3a2a 0 50%,#2c3a18 50% 72%,#2b2547 72%)}
+.hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 28px;min-height:210px;background:linear-gradient(90deg,light-dark(#ffffff,#0f1d16) 0 53%,light-dark(#ffffff00,#0f1d1600) 70%),url(img/bau-troi.jpg) right 58%/auto 150% no-repeat,linear-gradient(90deg,light-dark(#fff,#0f1d16),light-dark(#f6e6ef,#1d1a2a));box-shadow:0 8px 30px #0b5e3614}
+.hero>*{position:relative;z-index:1}
 .hero .eb{display:inline-block;background:var(--card);padding:4px 12px;border-radius:99px;font-size:10px;font-weight:700;color:var(--g);letter-spacing:.12em}
 .hero h2{font-size:30px;color:var(--g2);margin:10px 0 6px;font-weight:800}
 :root[data-theme=dark] .hero h2{color:#7fd6a6}
 .hero p{margin:0;color:var(--mut)}
 .hero .ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;background:var(--card);padding:8px;border-radius:12px;width:fit-content;max-width:100%;position:relative;z-index:2}
-.bots{position:absolute;right:20px;bottom:-10px;display:flex;gap:14px;pointer-events:none}
-.bot{width:96px;height:120px;border-radius:48px 48px 30px 30px;background:radial-gradient(circle at 35% 30%,#fff,#e9efe9 60%,#c8d6cc);position:relative;box-shadow:0 10px 30px #0b5e3622}
-.bot::before,.bot::after{content:"";position:absolute;top:46px;width:10px;height:18px;border-radius:6px;background:#2a3a31}
-.bot::before{left:30px}.bot::after{right:30px}
-.bot.b2{background:radial-gradient(circle at 35% 30%,#fff,#f3ead7 60%,#d9c9a6);height:140px}
-.bot.b3{background:radial-gradient(circle at 35% 30%,#fff,#e7e2fb 60%,#b8acec)}
-.bot .ear{position:absolute;top:-10px;left:50%;width:56px;height:20px;margin-left:-28px;border-radius:20px 20px 0 0;background:var(--g)}
-.bot.b3 .ear{background:#8d79e0}.bot.b2 .ear{background:#e39a2b}
-@media(max-width:900px){.bots{opacity:.35}}
+.bots{position:absolute!important;right:400px;bottom:-14px;display:flex;align-items:flex-end;pointer-events:none;z-index:0}
+.bots img{width:118px;height:150px;object-fit:cover;border-radius:16px;border:4px solid #fff;box-shadow:0 12px 28px #0b5e3633;display:block}
+.bots img+img{margin-left:-26px;transform:rotate(7deg) translateY(-8px)}
+.bots img:first-child{transform:rotate(-6deg)}
+@media(max-width:1200px){.bots{display:none!important}}@media(max-width:900px){.bots{opacity:.25}.bots img{width:80px;height:100px}}
+.nav-art{margin:auto 4px 10px;border-radius:14px;overflow:hidden;position:relative;height:170px;background:#5b8fd6}
+.nav-art img{width:100%;height:100%;object-fit:cover;object-position:50% 60%;display:block}
+.nav-art span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;background:linear-gradient(transparent,#0b5e36dd);color:#fff;font-size:10px;font-weight:700;text-align:center;letter-spacing:.04em}
+div#login{background:linear-gradient(#ffffff55,#ffffff99),url(img/bau-troi.jpg) center/cover no-repeat}
+:root[data-theme=dark] div#login{background:linear-gradient(#0b1510aa,#0b1510cc),url(img/bau-troi.jpg) center/cover no-repeat}
+.lgbox{display:flex;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px #0b5e3633;width:min(760px,100%)}
+.lgbox .art{width:300px;flex:none;background:url(img/oppo-may.jpg) 30% 62%/cover no-repeat;position:relative}
+.lgbox .art span{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 18px;background:linear-gradient(transparent,#0b5e36ee);color:#fff;font-weight:700;font-size:13px}
+.lgbox .art span small{display:block;font-weight:500;font-size:10px;opacity:.85;margin-top:2px}
+.lgbox form{border:0!important;border-radius:0!important;flex:1;width:auto!important;align-content:center}
+@media(max-width:640px){.lgbox .art{display:none}}
+.lgbox input{border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft2)}.lgbox input:focus{outline:2px solid var(--g);outline-offset:1px}
 /* controls */
 select,input[type=text],input[type=search],input[type=number],input[type=date],input[type=url]{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);font-size:13px;min-width:120px}
 .btn{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--g);background:var(--card);color:var(--g);font-weight:700}
@@ -209,12 +217,13 @@ dialog .in{padding:22px}
   <a href="#data" data-p="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>DATA</a>
   <a href="#morong" data-p="morong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Mở rộng</a>
   <a href="#taikhoan" data-p="taikhoan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6 18c2-3 10-3 12 0"/></svg>Tài khoản</a>
+  <div class="nav-art"><img src="img/oppo-may.jpg" alt="Linh vật OPPO trên mây"><span>Cùng nhau · Phát triển</span></div>
   <div class="me"><div class="av">AD</div><div><b>Admin MB2</b><small>Admin · Toàn quyền</small></div></div>
   <div class="thanks">OPPO · Gắn kết · Phát triển</div>
 </nav>
 <main id="app"></main>
 </div>
-<div id="login" hidden><form id="loginForm"><div class="brand" style="padding:0"><div class="logo">TC</div><div><b>OPPO TRAINER HUB</b><small>Miền Bắc 2</small></div></div><h2>Đăng nhập</h2><div class="sub" style="margin:0">Dùng email được cấp trong Supabase của team.</div><input type="email" id="lgEmail" placeholder="Email" autocomplete="username" required aria-label="Email"><input type="password" id="lgPass" placeholder="Mật khẩu" autocomplete="current-password" required aria-label="Mật khẩu"><button class="btn p" type="submit" style="height:44px">Đăng nhập</button><button class="btn" type="button" id="demoBtn">Xem bản mẫu (dữ liệu giả lập)</button><button class="btn" type="button" id="forgotBtn" style="border:0;background:none;color:var(--g);height:auto">Quên mật khẩu / lần đầu đăng nhập?</button><div id="lgMsg" class="sub" style="margin:0;color:var(--red)"></div></form><form id="pwForm" hidden><div class="brand" style="padding:0"><div class="logo">TC</div><div><b>OPPO TRAINER HUB</b><small>Miền Bắc 2</small></div></div><h2>Đặt mật khẩu</h2><div class="sub" style="margin:0">Tạo mật khẩu riêng để đăng nhập dashboard (tối thiểu 8 ký tự).</div><input type="password" id="pw1" placeholder="Mật khẩu mới" autocomplete="new-password" minlength="8" required aria-label="Mật khẩu mới"><input type="password" id="pw2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="8" required aria-label="Nhập lại mật khẩu"><button class="btn p" type="submit" style="height:44px">Lưu mật khẩu</button><div id="pwMsg" class="sub" style="margin:0;color:var(--red)"></div></form></div>
+<div id="login" hidden><div class="lgbox"><div class="art" role="img" aria-label="Linh vật OPPO"><span>OPPO Trainer Hub<small>Miền Bắc 2 · Gắn kết · Phát triển</small></span></div><form id="loginForm"><div class="brand" style="padding:0"><div class="logo">TC</div><div><b>OPPO TRAINER HUB</b><small>Miền Bắc 2</small></div></div><h2>Đăng nhập</h2><div class="sub" style="margin:0">Dùng email được cấp trong Supabase của team.</div><input type="email" id="lgEmail" placeholder="Email" autocomplete="username" required aria-label="Email"><input type="password" id="lgPass" placeholder="Mật khẩu" autocomplete="current-password" required aria-label="Mật khẩu"><button class="btn p" type="submit" style="height:44px">Đăng nhập</button><button class="btn" type="button" id="demoBtn">Xem bản mẫu (dữ liệu giả lập)</button><button class="btn" type="button" id="forgotBtn" style="border:0;background:none;color:var(--g);height:auto">Quên mật khẩu / lần đầu đăng nhập?</button><div id="lgMsg" class="sub" style="margin:0;color:var(--red)"></div></form><form id="pwForm" hidden><div class="brand" style="padding:0"><div class="logo">TC</div><div><b>OPPO TRAINER HUB</b><small>Miền Bắc 2</small></div></div><h2>Đặt mật khẩu</h2><div class="sub" style="margin:0">Tạo mật khẩu riêng để đăng nhập dashboard (tối thiểu 8 ký tự).</div><input type="password" id="pw1" placeholder="Mật khẩu mới" autocomplete="new-password" minlength="8" required aria-label="Mật khẩu mới"><input type="password" id="pw2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="8" required aria-label="Nhập lại mật khẩu"><button class="btn p" type="submit" style="height:44px">Lưu mật khẩu</button><div id="pwMsg" class="sub" style="margin:0;color:var(--red)"></div></form></div></div>
 <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
 <div class="toast" id="toast"></div>
 
@@ -269,7 +278,7 @@ const isLocked=()=>store.get('lock',{})[S.month];
 /* ---------- KHUNG ---------- */
 const TITLES={home:'Tổng quan',hr:'Tổng quan HR',kpi:'Tiến độ KPI',data50:'DATA 5.0',kenh:'Xây kênh',caidat:'Cài đặt',data:'DATA',morong:'Mở rộng',taikhoan:'Tài khoản'};
 const HERO={home:['Tổng quan hoạt động','Miền Bắc 2 · Dữ liệu cập nhật theo tháng đang xem'],hr:['Tổng quan HR','Gắn kết · Phát triển'],kpi:['Tiến độ KPI','Gắn kết · Phát triển'],data50:['DATA 5.0','Gắn kết · Phát triển'],kenh:['Xây kênh PGs','Tạo đều tay · Lan tỏa mỗi ngày'],caidat:['Cài đặt','Gắn kết · Phát triển'],data:['Data','Gắn kết · Phát triển'],morong:['Mở rộng','Liên kết hệ thống dashboard khác'],taikhoan:['Account','Gắn kết · Phát triển']};
-function hero(p,extra=''){const[h,s]=HERO[p];return `<section class="hero"><span class="eb">OPPO TRAINER HUB · MIỀN BẮC 2</span><h2>${h}</h2><p>${s.replace('tháng đang xem','tháng '+S.month+'/2026 đang xem')}</p>${extra}<div class="bots" aria-hidden="true"><div class="bot"><span class="ear"></span></div><div class="bot b2"><span class="ear"></span></div><div class="bot b3"><span class="ear"></span></div></div></section>`}
+function hero(p,extra=''){const[h,s]=HERO[p];return `<section class="hero"><span class="eb">OPPO TRAINER HUB · MIỀN BẮC 2</span><h2>${h}</h2><p>${s.replace('tháng đang xem','tháng '+S.month+'/2026 đang xem')}</p>${extra}<div class="bots" aria-hidden="true"><img src="img/linh-vat-1.jpg" alt=""><img src="img/linh-vat-2.jpg" alt=""></div></section>`}
 function areaOpts(v,all='Tất cả khu vực'){return `<option value="all">${all}</option>`+AREAS.map(a=>`<option ${a===v?'selected':''}>${esc(a)}</option>`).join('')}
 function trainerOpts(v){return `<option value="all">Tất cả Trainer</option>`+TRAINERS.map(t=>`<option ${t.n===v?'selected':''}>${esc(t.n)}</option>`).join('')}
 
