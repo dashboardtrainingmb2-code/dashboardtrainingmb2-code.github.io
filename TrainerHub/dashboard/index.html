@@ -461,8 +461,8 @@ function applyLive(){
 async function fetchLive(){
   const q=async(t,o)=>{let r=sb.from(t).select('*');if(o)r=r.order(o,{ascending:false});const{data,error}=await r.limit(5000);if(error)throw error;return data||[]};
   const [trainers,programs,area,staff,hr,tests,targets,logs]=await Promise.all([q('mb2_trainers'),q('mb2_media_programs','end_date'),q('mb2_media_area'),q('mb2_media_staff'),q('mb2_hr_monthly'),q('mb2_test_online'),q('mb2_kpi_target'),q('mb2_sync_log','ran_at')]);
-  const pr=await sb.from('mb2_pg_staff').select('*').limit(10000);
-  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[])};applyLive();
+  const [pr,mr]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000)]);
+  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[])};applyLive();
 }
 function lastSync(){if(!LIVE)return'';const by={};LIVE.logs.forEach(l=>{if(l.ok&&!by[l.source])by[l.source]=l.ran_at});return Object.entries(by).map(([k,v])=>`${k} ${new Date(v).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}`).join(' · ')}
 function pHRLive(){
@@ -534,8 +534,32 @@ function h2Filtered(){return pgList().filter(p=>(S.hrArea==='all'||p.area===S.hr
 function vbars(items,color='var(--g)'){const mx=Math.max(1,...items.map(x=>x.v));const w=Math.max(0,items.length*64);
   return `<div class="scroll"><div style="min-width:${w}px"><div class="vchart">${items.map(x=>`<div class="c" title="${esc(x.k)}: ${x.v}">${x.v}<i style="height:${x.v/mx*85}%;background:${x.c||color}"></i></div>`).join('')}</div><div class="vlab">${items.map(x=>`<span>${esc(x.k||'—')}</span>`).join('')}</div></div></div>`}
 function groupCount(list,key){const m=new Map();list.forEach(p=>{const k=p[key]||'(trống)';m.set(k,(m.get(k)||0)+1)});return [...m].map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v)}
+/* ---------- Nhân sự các hãng (thật, từ app thị trường) ---------- */
+const MK_BRANDS=[['OPPO','#016C38'],['Samsung','#2f6fd6'],['Xiaomi','#e8692c'],['Vivo','#5b5bd6'],['Realme','#c9a100'],['Honor','#1f9a8a'],['Khác','#8a94a6']];
+function mkt(scope,label,metric){const r=LIVE?.market?.find(x=>x.month===mkey()&&x.scope===scope&&x.label===label&&x.metric===metric);return r?Number(r.value):null}
+function mktHas(){return LIVE?.market?.some(x=>x.month===mkey())}
+function pMarketLive(){
+  if(!mktHas())return `<div class="note w">Chưa có dữ liệu nhân sự các hãng cho tháng ${S.month}/2026. Em chỉ lấy được khi anh đang đăng nhập app thị trường MB2 trong Chrome. Nhắn "cập nhật nhân sự các hãng" để em lấy tháng này.</div>`;
+  const head=l=>mkt('tong',l,'count');
+  const bc=MK_BRANDS.map(([b,c])=>({b,c,n:mkt('brand',b,'count')||0,sen:mkt('brand',b,'seniority')}));
+  const total=bc.reduce((s,x)=>s+x.n,0)||1,oppo=bc[0].n,rank=[...bc].sort((a,b)=>b.n-a.n).findIndex(x=>x.b==='OPPO')+1;
+  const mxN=Math.max(1,...bc.map(x=>x.n)),mxS=Math.max(1,...bc.map(x=>x.sen||0));
+  const chans=[...new Set(LIVE.market.filter(x=>x.month===mkey()&&x.scope.startsWith('channel:')).map(x=>x.scope.slice(8)))];
+  const regs=['Hà Nội','Quảng Ninh','Thanh Hoá','Vinh'].filter(r=>LIVE.market.some(x=>x.scope==='region:'+r));
+  const bar=(items,mx,unit='')=>`<div class="scroll"><div style="min-width:${Math.max(0,items.length*70)}px"><div class="vchart">${items.map(x=>`<div class="c" title="${esc(x.k)}: ${x.v}${unit}">${x.v}<i style="height:${(x.v||0)/mx*85}%;background:${x.c||'var(--g)'}"></i></div>`).join('')}</div><div class="vlab">${items.map(x=>`<span>${esc(x.k)}</span>`).join('')}</div></div></div>`;
+  const shopRow=tp=>MK_BRANDS.map(([b])=>mkt('shoptype:'+tp,b,'count')||0);
+  return `<div class="note">Số liệu nhân sự các hãng (toàn thị trường MB2) lấy từ app Quản lý nhân sự · ${esc(lastSync())}. ${badge(1,'nhân sự thị trường')}</div>
+  <div class="stats"><div class="st"><div class="h">TỔNG NHÂN SỰ PG (CÁC HÃNG)</div><div class="v" style="color:var(--g)">${head('Tổng PG các hãng')??total}</div><div class="h">Toàn Miền Bắc 2</div></div><div class="st"><div class="h">TỔNG PG OPPO</div><div class="v" style="color:var(--g)">${oppo}</div><div class="h">Chiếm ${Math.round(oppo/total*1000)/10}% · xếp ${rank}/${bc.filter(x=>x.n).length} về số lượng</div></div><div class="st"><div class="h">TỔNG SHOP</div><div class="v" style="color:var(--blu)">${head('Tổng shop')??'—'}</div><div class="h">Đã nhập PG: ${head('Shop đã nhập')??'—'}</div></div><div class="st"><div class="h">THÂM NIÊN OPPO TB</div><div class="v" style="color:var(--org)">${bc[0].sen??'—'}</div><div class="h">Tháng</div></div></div>
+  <div class="brands six" style="margin-top:4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">${bc.map(x=>`<div class="st"><span class="tag" style="background:${x.c}1a;color:${x.c}">${esc(x.b)}</span><div class="v">${x.n}</div><div class="h">PGs${x.sen!=null?' · TN '+x.sen+' th':''}</div></div>`).join('')}</div>
+  <div class="two"><section class="card"><h3>Số lượng PG theo hãng</h3><div class="sub">Toàn thị trường MB2</div>${bar(bc.map(x=>({k:x.b,v:x.n,c:x.c})),mxN)}</section>
+  <section class="card"><h3>Thâm niên trung bình theo hãng</h3><div class="sub">Tháng</div>${bar(bc.filter(x=>x.sen!=null).map(x=>({k:x.b,v:x.sen,c:x.c})),mxS,' th')}</section></div>
+  <section class="card"><h3>Phân bổ PG OPPO theo khu vực</h3><div class="sub">OPPO · Miền Bắc 2</div>${bar(regs.map(r=>({k:r,v:mkt('region:'+r,'OPPO','count')||0})),Math.max(1,...regs.map(r=>mkt('region:'+r,'OPPO','count')||0)))}</section>
+  <section class="card"><h3>Số lượng PG theo Kênh (Channel)</h3><div class="scroll"><table class="stack" style="margin-top:10px"><thead><tr><th>Kênh</th>${MK_BRANDS.map(([b])=>`<th>${b}</th>`).join('')}<th>Tổng</th></tr></thead><tbody>${chans.map(ch=>{const vs=MK_BRANDS.map(([b])=>mkt('channel:'+ch,b,'count')||0);return `<tr><td><b>${esc(ch)}</b></td>${vs.map(v=>`<td class="n">${v||''}</td>`).join('')}<td class="n"><b>${vs.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join('')}<tr style="border-top:2px solid var(--line)"><td><b>Tổng</b></td>${MK_BRANDS.map(([b])=>`<td class="n"><b>${mkt('brand',b,'count')||0}</b></td>`).join('')}<td class="n"><b>${total}</b></td></tr></tbody></table></div></section>
+  <section class="card"><h3>Phân bổ PG theo loại shop</h3><div class="sub">OPPO Focus · Shop doanh thu 500 · Normal</div><div class="scroll"><table class="stack" style="margin-top:10px"><thead><tr><th>Loại shop</th>${MK_BRANDS.map(([b])=>`<th>${b}</th>`).join('')}</tr></thead><tbody>${[['FOCUS','OPPO Focus'],['DT500','Shop DT 500'],['NORMAL','Shop Normal']].map(([k,l])=>`<tr><td><b>${l}</b></td>${shopRow(k).map(v=>`<td class="n">${v||''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+}
+
 function pHR2(){
-  if(S.hrTab==='hang')return pHR();
+  if(S.hrTab==='hang'){if(!(LIVE&&mktHas()))return pHR();const tabs=`<div class="tabs"><button class="tab" data-hr="nb">Nhân sự nội bộ</button><button class="tab on" data-hr="hang">Nhân sự các hãng</button></div>`;return hero('hr')+`<div class="head"><div><h3 style="font-size:20px;color:var(--g)">TỔNG QUAN HR</h3><div class="sub">So sánh nhân sự các hãng trên thị trường — nguồn app Quản lý nhân sự</div></div></div>`+tabs+pMarketLive();}
   const all=pgList(),list=h2Filtered(),on=list.filter(isOn),off=list.length-on.length;
   const sales=[...new Set(all.map(p=>p.sale).filter(Boolean))].sort();
   const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
