@@ -831,6 +831,9 @@ function mtParse(X,wb){
   // 2. Tên chương trình có trong file
   const TD=mtFindSheet(X,wb,['manv','khuvuc','daduyettt']);
   if(TD)TD.rows[TD.i].forEach(c=>{const m=/^(.*?)\s*-\s*(Nộp|Đúng|Target|Tỷ lệ)/.exec(String(c));if(m)out.programsInFile.add(m[1].trim())});
+  out.prog={};if(TD){const H=TD.rows[TD.i].map(String),iC=TD.ix('manv'),iN=TD.ix('tennhanvien'),iA=TD.ix('khuvuc');
+    out.programsInFile.forEach(pn=>{const col=k=>H.findIndex(h=>h.trim()===pn+' - '+k);const cS=col('Nộp'),cO=col('Đúng'),cT=col('Target');if(cO<0)return;
+      out.prog[pn]=TD.rows.slice(TD.i+1).filter(r=>mtCode(r[iC])).map(r=>({code:mtCode(r[iC]),name:String(r[iN]??'').trim(),area:String(r[iA]??'').trim().toUpperCase(),sub:+r[cS]||0,ok:+r[cO]||0,t:+r[cT]||1}))})}
   const LK=mtFindSheet(X,wb,['manv','tenchuongtrinh','link']);
   if(LK){const iC=LK.ix('manv'),iP=LK.ix('tenchuongtrinh'),iL=LK.ix('link'),iS=LK.ix('trangthai'),iF=LK.ix('platform'),iV=LK.ix('view');
     LK.rows.slice(LK.i+1).forEach(r=>{const pn=String(r[iP]||'').trim();if(!pn||!r[iL])return;out.programsInFile.add(pn);(out.links[pn]=out.links[pn]||[]).push({c:mtCode(r[iC]),u:String(r[iL]).trim(),p:iF>=0?String(r[iF]):'',s:iS>=0?String(r[iS]):'',v:iV>=0?+r[iV]||0:0})})}
@@ -885,10 +888,18 @@ async function mtImport(f){
     const up=[{month:mk,key:'cfg',data:{programs,file:f.name,by},updated_at:ts,updated_by:by},{month:mk,key:'tmap',data:P.tmap,updated_at:ts,updated_by:by},{month:mk,key:'links',data:links,updated_at:ts,updated_by:by}];
     if(demo)up.push({month:mk,key:'demo',data:demo,updated_at:ts,updated_by:by});
     msg.textContent='Đang lưu…';const{error}=await sb.from('mb2_media_month').upsert(up);if(error)throw error;
+    let nUp=0,stErr='';const stRows=[];
+    Object.entries(P.prog).forEach(([pn,list])=>{const p=cand.find(x=>norm(x.program_name)===norm(pn));if(!p)return;const lk=P.links[pn]||[];
+      const ex=new Map(LIVE.staff.filter(x=>x.campaign_type===p.campaign_type&&x.program_id===p.program_id).map(x=>[String(x.employee_code),x]));
+      const uid=new Map(LIVE.staff.map(x=>[String(x.employee_code),x.user_id]));
+      list.forEach(r=>{const u=ex.get(r.code)?.user_id??uid.get(r.code);if(u==null)return;const L=lk.filter(l=>l.c===r.code);
+        stRows.push({...(ex.get(r.code)||{}),campaign_type:p.campaign_type,program_id:p.program_id,user_id:u,employee_code:r.code,full_name:ex.get(r.code)?.full_name||r.name,area:r.area||ex.get(r.code)?.area,submitted:r.sub,approved:r.ok,target:r.t,completion_pct:r.t?Math.round(r.ok/r.t*100):0,views:L.length?L.reduce((a,l)=>a+l.v,0):(ex.get(r.code)?.views||0),updated_at:ts})})});
+    for(let i=0;i<stRows.length;i+=500){const{error:e3}=await sb.from('mb2_media_staff').upsert(stRows.slice(i,i+500));if(e3){stErr=e3.message;break}nUp+=Math.min(500,stRows.length-i)}
+    if(nUp){const ks=new Set(stRows.map(r=>r.campaign_type+':'+r.program_id+':'+r.user_id));LIVE.staff=LIVE.staff.filter(x=>!ks.has(x.campaign_type+':'+x.program_id+':'+x.user_id)).concat(stRows)}
     await mtLoad();MT_SNAPPED={};
     const mm=+mk.slice(5);if(mm!==S.month&&[8,9,10,11,12].includes(mm)){S.month=mm;store.set('month',mm);$('#month').value=mm;applyLive();load()}
     render();const m2=$('#mtMsg');m2.hidden=false;
-    m2.innerHTML=`Đã import <b>${esc(f.name)}</b> vào tháng ${mm}/${year}:<br>`+P.items.map((it,i)=>`• ${esc(it.label)} → ${map[i]?`<b>${esc(map[i].program_name)}</b> (${it.clips} clip/PG${programs[pkey(map[i])].scope==='demo'?', PG shop demo':''}${programs[pkey(map[i])].targetBy?', target theo '+(programs[pkey(map[i])].targetBy==='area'?'KV':'trainer'):''})`:'<span style="color:var(--red)">không khớp chương trình otraining nào</span>'}`).join('<br>')+`<br>• Bản đồ trainer: ${P.tmap.length} PG · Link bài: ${Object.values(links).reduce((s,l)=>s+l.length,0)}`+(P.warn.length?'<br>⚠ '+P.warn.join('; '):'');
+    m2.innerHTML=`Đã import <b>${esc(f.name)}</b> vào tháng ${mm}/${year}:<br>`+P.items.map((it,i)=>`• ${esc(it.label)} → ${map[i]?`<b>${esc(map[i].program_name)}</b> (${it.clips} clip/PG${programs[pkey(map[i])].scope==='demo'?', PG shop demo':''}${programs[pkey(map[i])].targetBy?', target theo '+(programs[pkey(map[i])].targetBy==='area'?'KV':'trainer'):''})`:'<span style="color:var(--red)">không khớp chương trình otraining nào</span>'}`).join('<br>')+`<br>• Tiến độ PG cập nhật từ file: <b>${nUp}</b> dòng${stErr?` <span style="color:var(--red)">(lỗi: ${esc(stErr)})</span>`:''}`+`<br>• Bản đồ trainer: ${P.tmap.length} PG · Link bài: ${Object.values(links).reduce((s,l)=>s+l.length,0)}`+(P.warn.length?'<br>⚠ '+P.warn.join('; '):'');
     toast('Đã import file truyền thông')}
   catch(er){msg.textContent='Không import được: '+(er.message||er)+(/row-level|policy|permission/i.test(er.message||'')?' — chỉ tài khoản Admin được import.':'')}}
 $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
