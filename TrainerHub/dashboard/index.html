@@ -290,10 +290,12 @@ function strip(){$('#stripTxt').innerHTML=`<b>Tháng ${S.month}/2026</b> — Chi
 function pHome(){
   const tr=TRAINERS.filter(t=>S.area==='all'||t.a===S.area).map(t=>({...t,k:tKPI(t.n)}));
   if(S.sort==='kpi')tr.sort((a,b)=>b.k-a.k);else tr.sort((a,b)=>a.n.localeCompare(b.n,'vi'));
-  const pgs=PGS.filter(p=>S.area==='all'||p.area===S.area),on=pgs.filter(p=>p.on);
+  const realPG=!!(LIVE&&LIVE.pgs&&LIVE.pgs.length);
+  const src=realPG?LIVE.pgs.map(p=>({area:p.area,star:p.stars||0,on:isOn(p),newm:false})):PGS;
+  const pgs=src.filter(p=>S.area==='all'||p.area===S.area),on=pgs.filter(p=>p.on);
   const ge2=on.filter(p=>p.star>=2).length,pct2=on.length?Math.round(ge2/on.length*100):0;
   let offN=pgs.filter(p=>!p.on).length,newN=pgs.filter(p=>p.newm).length,onN=on.length;
-  if(LIVE){const h=k=>hrv(k);if(h('Tổng số PGPB')!=null)onN=h('Tổng số PGPB');if(h('Tuyển thêm')!=null)newN=h('Tuyển thêm');if(h('Thôi việc')!=null)offN=h('Thôi việc')}
+  if(LIVE){const h=k=>hrv(k);if(!realPG&&h('Tổng số PGPB')!=null)onN=h('Tổng số PGPB');if(h('Tuyển thêm')!=null)newN=h('Tuyển thêm');if(h('Thôi việc')!=null)offN=h('Thôi việc')}
   const kAll=avg(tr.map(t=>t.k)),gk=g=>avg(tr.map(t=>grpKPI(t.n,g)));
   const regs=AREAS.map(a=>({a,k:avg(TRAINERS.filter(t=>t.a===a).map(t=>tKPI(t.n)))})).sort((a,b)=>b.k-a.k);
   const low=tr.filter(t=>t.k<80).length;
@@ -320,11 +322,11 @@ function pHome(){
   <div class="bn2"><div class="bn" style="background:light-dark(#efe9fb,#251f3a);--c:#d6cbf5"><h3>Chinh phục KPI</h3><p>Theo dõi mục tiêu và tiến độ.</p></div><div class="bn" style="background:light-dark(#fdeee6,#3a2418);--c:#f6c6ad"><h3>Cùng nhau bứt phá</h3><p>Gắn kết và lan tỏa năng lượng.</p></div></div>
   <div class="stats six">
    <div class="st"><div class="ic" style="color:var(--g)">👥</div><div class="v" style="color:var(--g)">${tr.length}</div><div class="l">Trainer hoạt động</div><div class="h">Miền Bắc 2</div></div>
-   <div class="st"><div class="ic">PG</div><div class="v" style="color:var(--blu)">${onN}</div><div class="l">PGs đang làm ${LIVE&&hrv("Tổng số PGPB")!=null?badge(1,"ERP"):""}</div><div class="h">${pct2}% từ 2★ trở lên</div></div>
+   <div class="st"><div class="ic">PG</div><div class="v" style="color:var(--blu)">${onN}</div><div class="l">PGs đang làm ${realPG?badge(1,"Sheet"):LIVE&&hrv("Tổng số PGPB")!=null?badge(1,"ERP"):""}</div><div class="h">${pct2}% từ 2★ trở lên</div></div>
    <div class="st"><div class="ic" style="color:var(--pur)">↗</div><div class="v" style="color:var(--pur)">${newN}</div><div class="l">PG On tháng này ${LIVE&&hrv("Tuyển thêm")!=null?badge(1,"ERP"):""}</div><div class="h">Tháng ${S.month}/2026</div></div>
    <div class="st"><div class="ic" style="color:var(--red)">↘</div><div class="v" style="color:var(--red)">${offN}</div><div class="l">PG Off tháng này ${LIVE&&hrv("Thôi việc")!=null?badge(1,"ERP"):""}</div><div class="h">Tháng ${S.month}/2026</div></div>
    <div class="st"><div class="ic">🏆</div><div class="v" style="color:var(--org)">${kAll}%</div><div class="l">Hoàn thành KPI ${badge(0)}</div><div class="h">TB toàn bộ hạng mục</div></div>
-   <div class="st"><div class="ic" style="color:var(--yel)">★</div><div class="v" style="color:var(--g)">${pct2}%</div><div class="l">PGs đạt ≥ 2★ ${badge(0)}</div><div class="h">${ge2}/${on.length} PG đang làm</div></div>
+   <div class="st"><div class="ic" style="color:var(--yel)">★</div><div class="v" style="color:var(--g)">${pct2}%</div><div class="l">PGs đạt ≥ 2★ ${realPG?badge(1,"Sheet"):badge(0)}</div><div class="h">${ge2}/${on.length} PG đang làm</div></div>
   </div>
   <section class="card"><div class="eyebrow">PERFORMANCE OVERVIEW</div><h3>Tiến độ KPI tổng quan ${badge(0)}</h3><div class="sub">Trung bình tiến độ theo dữ liệu thực tế</div>
    <div class="kpio"><div class="donut" style="background:conic-gradient(var(--org) ${kAll*3.6}deg,var(--soft2) 0)"><div><span><b>${kAll}%</b><small style="color:var(--mut)">Hoàn thành</small></span></div></div>
