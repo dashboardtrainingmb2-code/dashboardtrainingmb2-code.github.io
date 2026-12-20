@@ -1,0 +1,28 @@
+name: Đồng bộ nhân sự từ Google Sheet
+
+on:
+  schedule:
+    - cron: "0 23 * * 5"   # 23:00 UTC thứ 6 = 6h00 sáng thứ 7 giờ VN
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Ghi kể cả khi Sheet không đổi (1 = có)"
+        required: false
+        default: "0"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-auth requests
+      - run: python scripts/sync_nhan_su_sheet.py
+        env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          FORCE: ${{ github.event.inputs.force || '0' }}
