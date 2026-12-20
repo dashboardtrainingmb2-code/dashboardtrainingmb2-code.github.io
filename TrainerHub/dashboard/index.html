@@ -404,6 +404,37 @@ function pKPI(){
   <section class="card"><h3>Cập nhật kết quả ${esc(c)}</h3><div class="sub">Trainer nhập số đã làm được trong tháng; số target lấy ở Cài đặt → Target.</div>
   <div class="row"><select id="upTr" aria-label="Trainer">${TRAINERS.map(t=>`<option>${esc(t.n)}</option>`).join('')}</select><input type="number" id="upV1" min="0" placeholder="${u1}" aria-label="${u1}"><input type="number" id="upV2" min="0" placeholder="${u2}" aria-label="${u2}"><button class="btn p" id="upBtn">Cập nhật tiến độ</button></div></section>`}
 
+
+/* ---------- KPI COACHING (import từ app OPPO Training KPI) ---------- */
+const kcPer=()=>`2026-${String(S.month).padStart(2,'0')}`;
+function kcSnaps(){const rs=(LIVE?.kc||[]).filter(r=>r.period===kcPer());const ds=[...new Set(rs.map(r=>r.snap_date))].sort().reverse();return{rs,ds}}
+function kcRowsOf(rs,d){return rs.filter(r=>r.snap_date===d&&(S.hrArea==='all'||!S.hrArea||(r.area||'').includes(S.hrArea)))}
+function kcSection(){
+  const{rs,ds}=kcSnaps(),cur=kcRowsOf(rs,ds[0]),prev=ds[1]?kcRowsOf(rs,ds[1]):[],pm=new Map(prev.map(r=>[r.username,r]));
+  const imp=`<button class="btn p" id="kcImp">⬆ Import KPI Coaching</button><input type="file" id="kcFile" accept=".xlsx,.xls" hidden>`;
+  const head=`<div class="row" style="align-items:flex-start"><div><h3>KPI Coaching theo Trainer — Tháng ${S.month}/2026</h3><div class="sub">Nguồn: app OPPO Training KPI → nút "Xuất KPI tháng" → Import vào đây. ${ds[0]?`Cập nhật: <b>${new Date(cur[0]?.imported_at||ds[0]).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</b>${ds[1]?` · so với lần import ${ds[1].split('-').reverse().slice(0,2).join('/')}`:''}`:''}</div></div><span class="sp"></span>${cur.length?'<button class="btn" id="kcExp">⬇ Export Excel</button>':''}${imp}</div><div class="note" id="kcMsg" hidden></div>`;
+  if(!cur.length)return `<section class="card">${head}<div class="note">Chưa có dữ liệu KPI Coaching tháng ${S.month}/2026. Bấm <b>Import KPI Coaching</b> và chọn file KPI_TRAINER_${kcPer()}.xlsx.</div></section>`;
+  const sm=k=>cur.reduce((a,r)=>a+(+r[k]||0),0),pc=(a,b)=>b?Math.round(a/b*1000)/10:100;
+  const nA=sm('new_actual'),nT=sm('new_target'),zA=sm('zero_actual'),zT=sm('zero_target'),avgT=Math.round(cur.reduce((a,r)=>a+(+r.avg_rate||0),0)/cur.length*10)/10;
+  const warn=r=>{const w=[];if(r.new_target&&r.new_actual<r.new_target)w.push(`Thiếu ${r.new_target-r.new_actual} PG mới`);if(r.zero_target&&r.zero_actual<r.zero_target)w.push(`Thiếu ${r.zero_target-r.zero_actual} PG 0–1★`);return w};
+  const dl=r=>{const o=pm.get(r.username);if(!o)return '';const d=Math.round((+r.avg_rate-(+o.avg_rate))*10)/10;return d?`<small style="color:${d>0?'var(--g)':'var(--red)'};font-weight:700"> ${d>0?'▲':'▼'}${Math.abs(d)}</small>`:'<small style="color:var(--mut)"> =</small>'};
+  const sorted=[...cur].sort((a,b)=>(+a.avg_rate)-(+b.avg_rate)||String(a.trainer).localeCompare(b.trainer,'vi'));
+  const st=x=>`<span class="tag" style="background:${x==='DRAFT'?'#fff4e0':'#e6f2eb'};color:${x==='DRAFT'?'var(--org)':'var(--g)'}">${esc(x||'—')}</span>`;
+  return `<section class="card">${head}
+  <div class="stats"><div class="st"><div class="h">KPI PG MỚI</div><div class="v" style="color:${col(pc(nA,nT))}">${pc(nA,nT)}%</div><div class="h">${nA} / ${nT} PG đã coaching</div></div><div class="st"><div class="h">KPI PG 0–1★</div><div class="v" style="color:${col(pc(zA,zT))}">${pc(zA,zT)}%</div><div class="h">${zA} / ${zT} PG · còn thiếu ${Math.max(0,zT-zA)}</div></div><div class="st"><div class="h">KPI TRUNG BÌNH</div><div class="v" style="color:${col(avgT)}">${avgT}%</div><div class="h">TB ${cur.length} trainer</div></div><div class="st"><div class="h">TRAINER CẦN ĐẨY</div><div class="v" style="color:var(--red)">${cur.filter(r=>+r.avg_rate<50).length}</div><div class="h">KPI TB dưới 50%</div></div></div>
+  <div class="scroll"><table class="stack" style="margin-top:10px"><thead><tr><th>Trainer</th><th>Khu vực</th><th>PG mới</th><th>PG 0–1★</th><th>KPI TB</th><th>Cảnh báo</th><th>Trạng thái</th></tr></thead><tbody>${sorted.map(r=>`<tr><td><b>${esc(r.trainer)}</b></td><td style="color:var(--mut)">${esc(r.area)}</td><td>${r.new_target?pbar(r.new_actual,r.new_target):'<span style="color:var(--mut)">Không có target</span>'}</td><td>${pbar(r.zero_actual,r.zero_target)}</td><td class="n"><b style="color:${col(+r.avg_rate)}">${+r.avg_rate}%</b>${dl(r)}</td><td style="color:var(--red);font-size:11px">${warn(r).join('<br>')||'<span style="color:var(--g)">✓ Đạt</span>'}</td><td>${st(r.status)}</td></tr>`).join('')}
+  <tr style="background:#eef5f0;font-weight:700"><td>MB2</td><td>TỔNG</td><td>${pbar(nA,nT)}</td><td>${pbar(zA,zT)}</td><td class="n">${avgT}%</td><td></td><td></td></tr></tbody></table></div>
+  <div class="row" style="font-size:10px;color:var(--mut);margin-top:10px"><span>Sắp xếp: KPI TB thấp → cao</span><span>▲▼: thay đổi KPI TB so với lần import trước</span></div></section>`}
+function kcParse(X,wb,fname,em){const ws=wb.Sheets[wb.SheetNames[0]],raw=X.utils.sheet_to_json(ws,{header:1,defval:''});
+  const nk=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9/]/g,'');
+  const hi=raw.findIndex(r=>r.some(c=>nk(c)==='trainer')&&r.some(c=>nk(c)==='username'));if(hi<0)throw new Error('Không đúng file "Xuất KPI tháng" (thiếu cột Trainer/Username)');
+  const H=raw[hi].map(nk),ix=k=>H.indexOf(k),need=['trainer','username','khuvuc','pgmoi','kpipgmoi','pg01','kpi01','kpitrungbinh'];
+  need.forEach(k=>{if(ix(k)<0)throw new Error('Thiếu cột: '+k)});
+  const fr=v=>{const m=String(v).match(/(\d+)\s*\/\s*(\d+)/);return m?[+m[1],+m[2]]:[0,0]},pct=v=>{const n=parseFloat(String(v).replace('%','').replace(',','.'));return isNaN(n)?0:(typeof v==='number'&&v<=1&&!String(v).includes('%')?Math.round(v*1000)/10:n)};
+  const m=(fname||'').match(/(20\d\d)-(\d\d)/),period=m?`${m[1]}-${m[2]}`:kcPer();
+  const d=new Date(Date.now()+7*36e5).toISOString().slice(0,10);
+  return raw.slice(hi+1).filter(r=>String(r[ix('username')]).trim()).map(r=>{const[na,nt]=fr(r[ix('pgmoi')]),[za,zt]=fr(r[ix('pg01')]);
+    return{period,snap_date:d,username:String(r[ix('username')]).trim(),trainer:String(r[ix('trainer')]).trim(),region:ix('mien')>=0?String(r[ix('mien')]).trim():'',area:String(r[ix('khuvuc')]).trim(),new_actual:na,new_target:nt,new_rate:pct(r[ix('kpipgmoi')]),zero_actual:za,zero_target:zt,zero_rate:pct(r[ix('kpi01')]),avg_rate:pct(r[ix('kpitrungbinh')]),status:ix('trangthai')>=0?String(r[ix('trangthai')]).trim():'',trainer_confirm:ix('trainerxacnhan')>=0?String(r[ix('trainerxacnhan')]||'').trim():'',leader_close:ix('leader/hochot')>=0?String(r[ix('leader/hochot')]||'').trim():'',imported_at:new Date().toISOString(),imported_by:em}})}
 /* ---------- DATA 5.0 ---------- */
 function pD50(){const lv=['Mức 1','Mức 2','Mức 3','Đạt Target'];const r=rng(31+S.month);
   const rows=AREAS.map(a=>{const n=PGS.filter(p=>p.area===a&&p.on).length;let left=n;const v=lv.map((_,i)=>{const x=i===3?left:Math.round(left*(.15+r()*.3));left-=x;return x});return{a,n,v}});
@@ -461,8 +492,8 @@ function applyLive(){
 async function fetchLive(){
   const q=async(t,o)=>{let r=sb.from(t).select('*');if(o)r=r.order(o,{ascending:false});const{data,error}=await r.limit(5000);if(error)throw error;return data||[]};
   const [trainers,programs,area,staff,hr,tests,targets,logs]=await Promise.all([q('mb2_trainers'),q('mb2_media_programs','end_date'),q('mb2_media_area'),q('mb2_media_staff'),q('mb2_hr_monthly'),q('mb2_test_online'),q('mb2_kpi_target'),q('mb2_sync_log','ran_at')]);
-  const [pr,mr]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000)]);
-  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[])};applyLive();
+  const [pr,mr,kc]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000),sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000)]);
+  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[])};applyLive();
 }
 function lastSync(){if(!LIVE)return'';const by={};LIVE.logs.forEach(l=>{if(l.ok&&!by[l.source])by[l.source]=l.ran_at});return Object.entries(by).map(([k,v])=>`${k} ${new Date(v).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}`).join(' · ')}
 function pHRLive(){
@@ -642,6 +673,8 @@ $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');
     if(!S.h2Edit&&pgList().some(x=>x.code===p.code)){toast('Mã PG đã có, bấm Sửa ở bảng dưới để cập nhật');return}
     try{await h2Upsert([p]);toast(S.h2Edit?'Đã lưu thay đổi':'Đã thêm '+p.name);S.h2Edit=null;render()}catch(er){toast('Không lưu được: '+(er.message||er))}}
   if(b.id==='h2Tpl'){try{await saveXLSX([['NhanSu',[COLS.map(c=>c[1]),['PG00001','Nguyễn Thị Lan',AREAS[0]||'HA NOI','TGDĐ Cầu Giấy','TGDĐ','A',14,2,TRAINERS[0]?.n||'',`Sale ${AREAS[0]||''} 1`,'Đang làm']]]],'Mau_NhanSu_MB2.xlsx')}catch(er){toast(er.message)}}
+  if(b.id==='kcImp'){$('#kcFile').click()}
+  if(b.id==='kcExp'){try{const{rs,ds}=kcSnaps(),cur=kcRowsOf(rs,ds[0]);await saveXLSX([['KPI Coaching',[['Trainer','Username','Khu vực','PG mới đã coaching','Target PG mới','KPI PG mới (%)','PG 0–1★ đã coaching','Target 0–1★','Còn thiếu 0–1★','KPI 0–1★ (%)','KPI TB (%)','Trạng thái','Ngày dữ liệu'],...cur.map(r=>[r.trainer,r.username,r.area,r.new_actual,r.new_target,+r.new_rate,r.zero_actual,r.zero_target,Math.max(0,r.zero_target-r.zero_actual),+r.zero_rate,+r.avg_rate,r.status,r.snap_date])]]],`KPI_Coaching_MB2_${kcPer()}_${ds[0]}.xlsx`);toast('Đã xuất file Excel')}catch(er){toast(er.message)}}
   if(b.id==='h2StarExp'){try{await saveXLSX([['Sao theo Trainer',starByTrainerRows(h2Filtered().filter(isOn))]],`SaoPG_TheoTrainer_MB2_T${S.month}-2026.xlsx`);toast('Đã xuất file Excel')}catch(er){toast(er.message)}}
   if(b.id==='h2Exp'||b.id==='h2Rep'){try{const list=h2Filtered(),on=list.filter(isOn),fn=`MB2_T${S.month}-2026`;
     if(b.id==='h2Exp')await saveXLSX([['NhanSu',[COLS.map(c=>c[1]),...list.map(h2Row)]]],`NhanSu_${fn}.xlsx`);
@@ -652,6 +685,13 @@ $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');
 });
 $('#app').addEventListener('change',async e=>{const id=e.target.id,v=e.target.value;
   if(id==='h2Sale'){S.h2Sale=v;S.pg=1;render()}if(id==='h2By'){S.h2By=v;render()}if(id==='h2St'){S.h2St=v;S.pg=1;render()}if(id==='h2Star'){S.h2Star=v;S.pg=1;render()}if(id==='h2Size'){S.h2Size=v;S.pg=1;render()}
+  if(id==='kcFile'){const f=e.target.files[0];if(!f)return;const msg=$('#kcMsg');msg.hidden=false;msg.textContent='Đang đọc file…';
+    try{const X=await loadXLSX(),wb=X.read(await f.arrayBuffer(),{type:'array'});const{data:{session}}=await sb.auth.getSession();
+      const rows=kcParse(X,wb,f.name,session?.user?.email||'');if(!rows.length)throw new Error('File không có dòng trainer nào');
+      msg.textContent=`Đang lưu ${rows.length} trainer…`;const{error}=await sb.from('mb2_kpi_coaching').upsert(rows);if(error)throw error;
+      const{data,error:e2}=await sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000);if(e2)throw e2;LIVE.kc=data||[];
+      toast(`Đã cập nhật KPI Coaching ${rows.length} trainer (kỳ ${rows[0].period})`+(rows[0].period!==kcPer()?' — chọn đúng tháng ở góc trên để xem':''));render()}
+    catch(er){msg.textContent='Không import được: '+(er.message||er)+(/row-level|policy|permission/i.test(er.message||'')?' — chỉ tài khoản Admin được import.':'');e.target.value=''}}
   if(id==='h2File'){const f=e.target.files[0];if(!f)return;const msg=$('#h2Msg');msg.hidden=false;msg.textContent='Đang đọc file…';
     try{const X=await loadXLSX(),wb=X.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];
       let raw=X.utils.sheet_to_json(ws,{header:1,defval:''});const hi=raw.findIndex(r=>r.some(c=>colKey(c)==='code')&&r.some(c=>colKey(c)==='name'));
@@ -665,7 +705,7 @@ $('#app').addEventListener('change',async e=>{const id=e.target.id,v=e.target.va
 });
 
 /* ---------- ROUTER ---------- */
-const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h=pKPI();if(!LIVE)return h;if(S.kpiMain==='Truyền thông')return h.split('<div class="note">Chiến dịch')[0]+pMediaLive();if(S.kpiSub==='Test Online')return h.split('<div class="note">Chiến dịch')[0]+pTestLive();return h.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
+const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;const h=h0.replace(/(<div class="note">Đang xem tiến độ:[\s\S]*?<\/div>)/,'$1'+kcSection());if(S.kpiMain==='Truyền thông')return h.split('<div class="note">Chiến dịch')[0]+pMediaLive();if(S.kpiSub==='Test Online')return h.split('<div class="note">Chiến dịch')[0]+pTestLive();return h.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
 function render(){const p=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';$('#app').innerHTML=PAGES[p]();$('#pageTitle').textContent=TITLES[p];document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));strip();$('#nav').classList.remove('open')}
 const toTSV=(h,rows)=>[h,...rows].map(r=>r.map(v=>String(v).replace(/\t|\n/g,' ')).join('\t')).join('\n');
 async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Trình duyệt chặn sao chép')}}
