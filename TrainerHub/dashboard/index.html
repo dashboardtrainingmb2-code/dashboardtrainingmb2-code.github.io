@@ -938,7 +938,13 @@ async function fetchLive(){
   const [pr,mr,kc]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000),sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000)]);
   LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[])};applyLive();
   try{await mtLoad()}catch(e){MCFG_OK=false}
+  if(MCFG_OK){const sc=MCFG.all?.camps;if(Array.isArray(sc)){MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...sc);store.set('camps',MANUAL_CAMPS)}else if(MANUAL_CAMPS.length)campSync(true);applyLive()}
 }
+async function campSync(quiet){if(!sb||!LIVE){if(!quiet)toast('Đang ở bản mẫu — chỉ lưu trên máy này');return}
+  const{data:{session}}=await sb.auth.getSession(),by=session?.user?.email||'',data=MANUAL_CAMPS.map(campNorm);
+  const{error}=await sb.from('mb2_media_month').upsert({month:'all',key:'camps',data,updated_at:new Date().toISOString(),updated_by:by});
+  if(error){toast('Chưa lưu được lên hệ thống: '+error.message);return}
+  MCFG.all=MCFG.all||{};MCFG.all.camps=data;if(!quiet)toast('Đã lưu chiến dịch cho cả team')}
 function lastSync(){if(!LIVE)return'';const by={};LIVE.logs.forEach(l=>{if(l.ok&&!by[l.source])by[l.source]=l.ran_at});return Object.entries(by).map(([k,v])=>`${k} ${new Date(v).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}`).join(' · ')}
 function pHRLive(){
   const months=['2026-08','2026-09','2026-10','2026-11','2026-12'],mk=['Tổng số PGPB','Tuyển thêm','Thôi việc','Chưa qua đào tạo Online','Đã coaching 7 ngày','Chưa coaching 7 ngày'];
@@ -1408,11 +1414,11 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(d.delarea){const a=AREAS[+d.delarea];if(TRAINERS.some(t=>t.a===a)){toast('Khu vực còn trainer, chuyển trainer trước');return}AREAS.splice(+d.delarea,1);saveAll();render()}
   if(b.id==='addTr'){const n=$('#newTr').value.trim();if(n&&!TRAINERS.some(t=>t.n===n)){TRAINERS.push({n,a:$('#newTrA').value});saveAll();load();render()}}
   if(d.deltr){TRAINERS.splice(+d.deltr,1);saveAll();load();render()}
-  if(b.id==='addCamp'){const c=campForm('c');if(c){MANUAL_CAMPS.push(c);saveAll();applyLive();render();toast('Đã thêm chiến dịch')}}
+  if(b.id==='addCamp'){const c=campForm('c');if(c){MANUAL_CAMPS.push(c);saveAll();applyLive();render();campSync()}}
   if(d.editcamp){S.editCamp=+d.editcamp;render()}
   if(d.cancelcamp){S.editCamp=null;render()}
-  if(d.savecamp){const c=campForm('e');if(c){MANUAL_CAMPS[+d.savecamp]=c;S.editCamp=null;saveAll();applyLive();render();toast('Đã lưu chiến dịch')}}
-  if(d.delcamp){if(!confirm('Xóa chiến dịch "'+MANUAL_CAMPS[+d.delcamp].n+'"?'))return;S.editCamp=null;MANUAL_CAMPS.splice(+d.delcamp,1);saveAll();applyLive();render()}
+  if(d.savecamp){const c=campForm('e');if(c){MANUAL_CAMPS[+d.savecamp]=c;S.editCamp=null;saveAll();applyLive();render();campSync()}}
+  if(d.delcamp){if(!confirm('Xóa chiến dịch "'+MANUAL_CAMPS[+d.delcamp].n+'"?'))return;S.editCamp=null;MANUAL_CAMPS.splice(+d.delcamp,1);saveAll();applyLive();render();campSync()}
   if(b.id==='saveTg'){const cs=Object.values(KPICATS).flat();TRAINERS.forEach((t,ti)=>cs.forEach((c,ci)=>{const v=+$(`#tg_${ti}_${ci}`).value;if(v>0)KPI[t.n][c].t=v}));toast('Đã lưu target tháng '+S.month)}
   if(b.id==='addLink'){const n=$('#lN').value.trim(),u=$('#lU').value.trim();if(!n||!/^https:\/\//.test(u)){toast('Nhập tên và đường dẫn bắt đầu bằng https://');return}LINKS.push({n,u});saveAll();render()}
   if(d.dellink){LINKS.splice(+d.dellink,1);saveAll();render()}
