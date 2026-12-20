@@ -886,8 +886,9 @@ function channelAssign_(){
 function pSet(){const tabs=[['area','Khu vực'],['trainer','Trainer'],['camp','Chiến dịch'],['target','Target']];let b='';
   if(S.set==='area')b=`<ul class="list">${AREAS.map((a,i)=>`<li><span><b>${esc(a)}</b> · ${TRAINERS.filter(t=>t.a===a).length} trainer</span><button class="btn s d" data-delarea="${i}">Xóa</button></li>`).join('')}</ul><div class="row" style="margin-top:12px"><input type="text" id="newArea" placeholder="Tên khu vực mới" aria-label="Tên khu vực mới"><button class="btn p" id="addArea">+ Thêm</button></div>`;
   if(S.set==='trainer')b=`<ul class="list">${TRAINERS.map((t,i)=>`<li><div class="av">${esc(initials(t.n))}</div><span><b>${esc(t.n)}</b><br><small style="color:var(--mut)">${esc(t.a)}</small></span><button class="btn s d" data-deltr="${i}">Xóa</button></li>`).join('')}</ul><div class="row" style="margin-top:12px"><input type="text" id="newTr" placeholder="Họ tên trainer" aria-label="Họ tên trainer"><select id="newTrA" aria-label="Khu vực">${AREAS.map(a=>`<option>${esc(a)}</option>`).join('')}</select><button class="btn p" id="addTr">+ Thêm</button></div>`;
-  if(S.set==='camp')b=`<div class="scroll"><table class="stack"><thead><tr><th>Chiến dịch</th><th>Loại</th><th>Hạng mục</th><th>Từ ngày</th><th>Đến ngày</th><th></th></tr></thead><tbody>${MANUAL_CAMPS.map((c,i)=>`<tr><td><b>${esc(c.n)}</b></td><td>${esc(c.t)}</td><td>${esc(c.c)}</td><td>${c.s||'—'}</td><td>${c.e||'—'}</td><td><button class="btn s d" data-delcamp="${i}">Xóa</button></td></tr>`).join('')}</tbody></table></div>
-  <div class="row" style="margin-top:12px"><input type="text" id="cN" placeholder="Tên chiến dịch" aria-label="Tên chiến dịch"><select id="cT" aria-label="Loại">${Object.keys(KPICATS).map(k=>`<option>${k}</option>`).join('')}</select><select id="cC" aria-label="Hạng mục">${Object.values(KPICATS).flat().map(k=>`<option>${esc(k)}</option>`).join('')}</select><input type="number" id="cS" min="1" max="31" placeholder="Từ ngày" aria-label="Từ ngày"><input type="number" id="cE" min="1" max="31" placeholder="Đến ngày" aria-label="Đến ngày"><button class="btn p" id="addCamp">+ Thêm</button></div>`;
+  if(S.set==='camp'){const cats=Object.values(KPICATS).flat(),catOpt=v=>[...new Set([...cats,v].filter(Boolean))].map(k=>`<option ${k===v?'selected':''}>${esc(k)}</option>`).join(''),typOpt=v=>Object.keys(KPICATS).map(k=>`<option ${k===v?'selected':''}>${k}</option>`).join(''),mOpt=v=>Array.from({length:12},(_,k)=>`<option value="${k+1}" ${k+1===v?'selected':''}>Tháng ${k+1}</option>`).join('');
+  b=`<div class="note">Đang xem tháng ${S.month}/2026: timeline chỉ hiện chiến dịch có ngày nằm trong tháng này. Bấm Sửa để đổi tên, loại, hạng mục, thời gian.</div><div class="scroll"><table class="stack"><thead><tr><th>Chiến dịch</th><th>Loại</th><th>Hạng mục</th><th>Tháng/Năm</th><th>Từ ngày</th><th>Đến ngày</th><th></th></tr></thead><tbody>${MANUAL_CAMPS.map(campNorm).map((c,i)=>S.editCamp===i?`<tr><td><input type="text" id="eN" value="${esc(c.n)}" aria-label="Tên chiến dịch" style="min-width:220px"></td><td><select id="eT" aria-label="Loại">${typOpt(c.t)}</select></td><td><select id="eC" aria-label="Hạng mục">${catOpt(c.c)}</select></td><td style="white-space:nowrap"><select id="eM" aria-label="Tháng">${mOpt(c.m)}</select> <input type="number" id="eY" value="${c.y}" min="2024" max="2030" aria-label="Năm" style="width:80px"></td><td><input type="date" id="eS" value="${c.sd||''}" aria-label="Từ ngày"></td><td><input type="date" id="eE" value="${c.ed||''}" aria-label="Đến ngày"></td><td style="white-space:nowrap"><button class="btn s p" data-savecamp="${i}">Lưu</button> <button class="btn s" data-cancelcamp="1">Hủy</button></td></tr>`:`<tr${campInMonth(c)?'':' style="opacity:.55"'}><td><b>${esc(c.n)}</b></td><td>${esc(c.t)}</td><td>${esc(c.c)}</td><td>${pad2(c.m)}/${c.y}</td><td>${fmtD(c.sd)}</td><td>${fmtD(c.ed)}</td><td style="white-space:nowrap"><button class="btn s" data-editcamp="${i}">Sửa</button> <button class="btn s d" data-delcamp="${i}">Xóa</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="row" style="margin-top:12px"><input type="text" id="cN" placeholder="Tên chiến dịch" aria-label="Tên chiến dịch"><select id="cT" aria-label="Loại">${typOpt()}</select><select id="cC" aria-label="Hạng mục">${catOpt()}</select><select id="cM" aria-label="Tháng">${mOpt(S.month)}</select><input type="number" id="cY" value="2026" min="2024" max="2030" aria-label="Năm" style="width:80px"><label class="sub">Từ <input type="date" id="cS" aria-label="Từ ngày"></label><label class="sub">Đến <input type="date" id="cE" aria-label="Đến ngày"></label><button class="btn p" id="addCamp">+ Thêm</button></div>`}
   if(S.set==='target')b=`<div class="note">Target tháng ${S.month}/2026 theo hạng mục. Sửa số rồi bấm Lưu target.</div><div class="scroll"><table><thead><tr><th>Trainer</th>${Object.values(KPICATS).flat().map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${TRAINERS.map((t,ti)=>`<tr><td><b>${esc(t.n)}</b></td>${Object.values(KPICATS).flat().map((c,ci)=>`<td><input type="number" min="0" id="tg_${ti}_${ci}" value="${KPI[t.n][c].t}" style="width:70px;min-width:70px" aria-label="Target ${esc(c)} ${esc(t.n)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><button class="btn p" id="saveTg" style="margin-top:12px">Lưu target</button>`;
   return hero('caidat')+`<div class="tabs">${tabs.map(([k,l])=>`<button class="tab ${S.set===k?'on':''}" data-set="${k}">${l}</button>`).join('')}</div><section class="card">${b}</section>`}
 
@@ -911,17 +912,24 @@ function pAcc(){const r=rng(3);return hero('taikhoan')+`<div class="two"><sectio
 /* ---------- DỮ LIỆU THẬT (Supabase) ---------- */
 const SB_URL='https://vznmndhevporybwsgznn.supabase.co',SB_KEY='sb_publishable_ssAbKPQmXDrSzEnPV037dA__37a916S';
 let LIVE=null,sb=null;const MANUAL_CAMPS=CAMPS;
+const pad2=n=>String(n).padStart(2,'0'),fmtD=d=>d?d.split('-').reverse().join('/'):'—';
+function campNorm(c){if(!c.y)c.y=2026;if(!c.m)c.m=c.sd?+c.sd.slice(5,7):12;if(!c.sd&&c.s){c.sd=`${c.y}-${pad2(c.m)}-${pad2(c.s)}`;c.ed=`${c.y}-${pad2(c.m)}-${pad2(c.e||c.s)}`}delete c.s;delete c.e;return c}
+function campInMonth(c){const ms=`2026-${pad2(S.month)}`;if(!c.sd)return c.y===2026&&c.m===S.month;return c.sd<=ms+'-31'&&(c.ed||c.sd)>=ms+'-01'}
+function monthCamps(){const D=daysIn(S.month),ms=`2026-${pad2(S.month)}`;return MANUAL_CAMPS.map(campNorm).filter(campInMonth).map(c=>{if(!c.sd)return{...c,s:0,e:0};const ed=c.ed||c.sd;return{...c,s:c.sd<ms+'-01'?1:+c.sd.slice(8),e:ed>ms+'-'+pad2(D)?D:+ed.slice(8)}})}
+function campForm(p){const n=$('#'+p+'N').value.trim();let sd=$('#'+p+'S').value,ed=$('#'+p+'E').value;if(!n){toast('Nhập tên chiến dịch');return null}if(sd&&!ed)ed=sd;if(!sd&&ed)sd=ed;if(sd&&ed<sd){toast('Đến ngày phải sau Từ ngày');return null}return{n,t:$('#'+p+'T').value,c:$('#'+p+'C').value,m:+$('#'+p+'M').value,y:+$('#'+p+'Y').value||2026,sd,ed}}
+document.addEventListener('change',e=>{const id=e.target.id;if((id==='cS'||id==='eS')&&e.target.value){const p=id[0],[y,m]=e.target.value.split('-');$('#'+p+'M').value=+m;$('#'+p+'Y').value=+y}});
+CAMPS=monthCamps();
 const badge=(live,src)=>live?`<span class="src live">Thật · ${esc(src)}</span>`:`<span class="src demo">Mẫu</span>`;
 const mkey=()=>`2026-${String(S.month).padStart(2,'0')}`;
 function hrv(metric,month=mkey()){const r=LIVE?.hr.find(x=>x.month===month&&x.metric===metric);return r?Number(r.value):null}
 const TYPE_MAP={noibo:'Nội bộ',doitac:'Đối tác'};
 function applyLive(){
-  if(!LIVE)return;
+  if(!LIVE){CAMPS=monthCamps();return}
   if(LIVE.trainers.length){TRAINERS=LIVE.trainers.map(t=>({n:t.name,a:t.area}));AREAS=[...new Set(TRAINERS.map(t=>t.a))].sort()}
   const D=daysIn(S.month),m0=Date.UTC(2026,S.month-1,1)-7*36e5,m1=Date.UTC(2026,S.month,1)-7*36e5;
   const day=t=>new Date(t+7*36e5).getUTCDate();
   const lc=LIVE.programs.filter(p=>p.start_date&&Date.parse(p.start_date)<m1&&Date.parse(p.end_date||p.start_date)>=m0).map(p=>{const a=Math.max(m0,Date.parse(p.start_date)),b=Math.min(m1-1,Date.parse(p.end_date||p.start_date));return{n:p.program_name,t:TYPE_MAP[p.campaign_type]||'Truyền thông',c:`${p.campaign_name} (${String(p.campaign_type).toUpperCase()})`,s:day(a),e:Math.min(D,day(b)),live:1}});
-  CAMPS=[...MANUAL_CAMPS,...lc];
+  CAMPS=[...monthCamps(),...lc];
 }
 async function fetchLive(){
   const qAll=async t=>{let out=[];for(let i=0;i<50000;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break}return out};
@@ -1400,13 +1408,16 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(d.delarea){const a=AREAS[+d.delarea];if(TRAINERS.some(t=>t.a===a)){toast('Khu vực còn trainer, chuyển trainer trước');return}AREAS.splice(+d.delarea,1);saveAll();render()}
   if(b.id==='addTr'){const n=$('#newTr').value.trim();if(n&&!TRAINERS.some(t=>t.n===n)){TRAINERS.push({n,a:$('#newTrA').value});saveAll();load();render()}}
   if(d.deltr){TRAINERS.splice(+d.deltr,1);saveAll();load();render()}
-  if(b.id==='addCamp'){const n=$('#cN').value.trim();if(n){MANUAL_CAMPS.push({n,t:$('#cT').value,c:$('#cC').value,s:+$('#cS').value||0,e:+$('#cE').value||+$('#cS').value||0});saveAll();applyLive();render()}}
-  if(d.delcamp){MANUAL_CAMPS.splice(+d.delcamp,1);saveAll();applyLive();if(!LIVE)CAMPS=MANUAL_CAMPS;render()}
+  if(b.id==='addCamp'){const c=campForm('c');if(c){MANUAL_CAMPS.push(c);saveAll();applyLive();render();toast('Đã thêm chiến dịch')}}
+  if(d.editcamp){S.editCamp=+d.editcamp;render()}
+  if(d.cancelcamp){S.editCamp=null;render()}
+  if(d.savecamp){const c=campForm('e');if(c){MANUAL_CAMPS[+d.savecamp]=c;S.editCamp=null;saveAll();applyLive();render();toast('Đã lưu chiến dịch')}}
+  if(d.delcamp){if(!confirm('Xóa chiến dịch "'+MANUAL_CAMPS[+d.delcamp].n+'"?'))return;S.editCamp=null;MANUAL_CAMPS.splice(+d.delcamp,1);saveAll();applyLive();render()}
   if(b.id==='saveTg'){const cs=Object.values(KPICATS).flat();TRAINERS.forEach((t,ti)=>cs.forEach((c,ci)=>{const v=+$(`#tg_${ti}_${ci}`).value;if(v>0)KPI[t.n][c].t=v}));toast('Đã lưu target tháng '+S.month)}
   if(b.id==='addLink'){const n=$('#lN').value.trim(),u=$('#lU').value.trim();if(!n||!/^https:\/\//.test(u)){toast('Nhập tên và đường dẫn bắt đầu bằng https://');return}LINKS.push({n,u});saveAll();render()}
   if(d.dellink){LINKS.splice(+d.dellink,1);saveAll();render()}
   if(b.id==='tplBtn')copy('Mã PG,Họ tên,Khu vực,Shop,Trainer,Sao,Thâm niên,Trạng thái\nPG00001,Nguyễn Thị Lan,HẢI PHÒNG,TGDĐ Lê Chân 1,Nguyễn Văn An,3,14,Đang làm','Đã sao chép file mẫu — dán vào Excel/Notepad, lưu .csv');
-  if(b.id==='resetBtn'){IMPORTED=null;try{['pgs','areas2','trainers2','camps','links'].forEach(k=>localStorage.removeItem('mb2_'+k))}catch(e){}AREAS=DEF_AREAS.slice();TRAINERS=DEF_TRAINERS.map(([n,a])=>({n,a:DEF_AREAS[a]}));CAMPS=DEF_CAMPS.slice();LINKS=DEF_LINKS.slice();load();render();toast('Đã về dữ liệu mẫu')}
+  if(b.id==='resetBtn'){IMPORTED=null;try{['pgs','areas2','trainers2','camps','links'].forEach(k=>localStorage.removeItem('mb2_'+k))}catch(e){}AREAS=DEF_AREAS.slice();TRAINERS=DEF_TRAINERS.map(([n,a])=>({n,a:DEF_AREAS[a]}));MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...DEF_CAMPS.map(c=>({...c})));applyLive();LINKS=DEF_LINKS.slice();load();render();toast('Đã về dữ liệu mẫu')}
 });
 const AUTH_TYPE=(/type=(invite|recovery|signup|magiclink)/.exec(location.hash)||[])[1];
 async function boot(){
