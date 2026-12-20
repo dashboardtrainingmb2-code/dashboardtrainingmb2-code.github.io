@@ -494,6 +494,7 @@ async function fetchLive(){
   const [trainers,programs,area,staff,hr,tests,targets,logs]=await Promise.all([q('mb2_trainers'),q('mb2_media_programs','end_date'),q('mb2_media_area'),q('mb2_media_staff'),q('mb2_hr_monthly'),q('mb2_test_online'),q('mb2_kpi_target'),q('mb2_sync_log','ran_at')]);
   const [pr,mr,kc]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000),sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000)]);
   LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[])};applyLive();
+  try{await mtLoad()}catch(e){MCFG_OK=false}
 }
 function lastSync(){if(!LIVE)return'';const by={};LIVE.logs.forEach(l=>{if(l.ok&&!by[l.source])by[l.source]=l.ran_at});return Object.entries(by).map(([k,v])=>`${k} ${new Date(v).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}`).join(' · ')}
 function pHRLive(){
@@ -705,7 +706,210 @@ $('#app').addEventListener('change',async e=>{const id=e.target.id,v=e.target.va
 });
 
 /* ---------- ROUTER ---------- */
-const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;const h=h0.replace(/(<div class="note">Đang xem tiến độ:[\s\S]*?<\/div>)/,'$1'+kcSection());if(S.kpiMain==='Truyền thông')return h.split('<div class="note">Chiến dịch')[0]+pMediaLive();if(S.kpiSub==='Test Online')return h.split('<div class="note">Chiến dịch')[0]+pTestLive();return h.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
+/* ---------- TRUYỀN THÔNG THEO THÁNG (số otraining tự đồng bộ + cấu hình tháng import từ Excel) ---------- */
+Object.assign(S,{mtGrp:'noibo',mtP:null,mtArea:'all',mtTr:'all',mtQ:'',mtTab:'area'});
+let MCFG={},MCFG_OK=false,MT_SNAPPED={};
+const MT_GRP={noibo:'Nội bộ',fm:'FM',a2o:'A2O'};
+const MT_AREAS=['HA NOI','QUANG NINH','THANH HOA','VINH'];
+const p2=n=>String(n).padStart(2,'0');
+const pkey=p=>p.campaign_type+':'+p.program_id;
+const ymdOfTs=s=>{if(!s)return'';const t=Date.parse(s);return isNaN(t)?String(s).slice(0,10):new Date(t+7*36e5).toISOString().slice(0,10)};
+const dnum=s=>{const[y,m,d]=String(s).split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const ddmm=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+const todayVN=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
+const words=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&w!=='oppo');
+const titleVN=s=>String(s||'').trim().toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
+function mtTrainer(raw){if(!raw)return'';const n=norm(raw),t=(LIVE?.trainers||[]).find(x=>norm(x.name)===n);return t?t.name:titleVN(raw)}
+function mtRange(p){const cf=mtCfg(p);return{from:cf.from||ymdOfTs(p.start_date),to:cf.to||ymdOfTs(p.end_date||p.start_date)}}
+function mtCfg(p,mk=mkey()){return(MCFG[mk]?.cfg?.programs||{})[pkey(p)]||{}}
+function mtPrograms(){const a=`2026-${p2(S.month)}-01`,b=`2026-${p2(S.month)}-${p2(daysIn(S.month))}`;
+  return(LIVE?.programs||[]).filter(p=>{const r=mtRange(p);return r.from&&r.from<=b&&r.to>=a}).sort((x,y)=>mtRange(x).from.localeCompare(mtRange(y).from)||x.program_id-y.program_id)}
+function mtTime(r){const tot=dnum(r.to)-dnum(r.from)+1,el=Math.max(0,Math.min(tot,dnum(todayVN())-dnum(r.from)+1));
+  return{tot,el,pct:tot?el/tot:0,left:tot-el,st:el<=0?'Chưa bắt đầu':el>=tot?(dnum(todayVN())>dnum(r.to)?'Đã kết thúc':'Ngày cuối'):'Đang chạy'}}
+function mtTmap(){const m=new Map();(LIVE?.pgs||[]).forEach(p=>m.set(String(p.code),{trainer:p.trainer,shop:p.shop,channel:p.channel,area:p.area}));
+  (MCFG[mkey()]?.tmap||[]).forEach(r=>m.set(String(r.code),{...m.get(String(r.code)),...r}));return m}
+function mtCompute(p){
+  const cf=mtCfg(p),C=MCFG[mkey()]||{},tm=mtTmap();
+  const st=[...new Map(LIVE.staff.filter(x=>x.campaign_type===p.campaign_type&&x.program_id===p.program_id).map(x=>[String(x.employee_code),x])).values()];
+  const k=cf.clips||Math.max(1,...st.map(x=>x.target||1).slice(0,1));
+  const byCode=new Map(st.map(x=>[String(x.employee_code),x]));
+  const mk=(code,base,src)=>{const s=byCode.get(code)||{},t=tm.get(code)||{},ok=+s.approved||0,sub=+s.submitted||0;
+    return{code,name:titleVN(base.name||s.full_name||t.name),area:String(base.area||s.area||t.area||'').toUpperCase(),trainer:mtTrainer(base.trainer||t.trainer)||'(Chưa gán trainer)',shop:base.shop||t.shop||'',ok,sub,rej:Math.max(0,sub-ok),views:+s.views||0,likes:+s.likes||0,inTT:byCode.has(code),done:ok>=k}};
+  const demo=cf.scope==='demo'&&C.demo?.pkey===pkey(p)?C.demo.rows||[]:null;
+  const rows=demo?demo.map(r=>mk(String(r.code),r)):st.map(s=>mk(String(s.employee_code),{}));
+  const allClips=a=>st.filter(s=>String(s.area).toUpperCase()===a).reduce((x,s)=>x+(+s.approved||0),0);
+  const tg=cf.targets||[],tgA=a=>cf.targetBy==='area'?(tg.find(x=>x.area===a)?.t??null):cf.targetBy==='trainer'?tg.filter(x=>x.area===a).reduce((s,x)=>s+x.t,0):null;
+  const tgT=n=>cf.targetBy==='trainer'?(tg.find(x=>norm(x.trainer)===norm(n))?.t??null):null;
+  const agg=(list,t)=>({pg:list.length,done:list.filter(x=>x.done).length,ok:list.reduce((s,x)=>s+x.ok,0),rej:list.reduce((s,x)=>s+x.rej,0),views:list.reduce((s,x)=>s+x.views,0),t});
+  const areas=[...new Set([...MT_AREAS.filter(a=>rows.some(r=>r.area===a)||(tgA(a)||0)>0),...rows.map(r=>r.area).filter(a=>a&&!MT_AREAS.includes(a))])];
+  const A=areas.map(a=>{const l=rows.filter(r=>r.area===a);const t=tgA(a);return{a,...agg(l,t??l.length*k),all:allClips(a)}});
+  const trs=[...new Set(rows.map(r=>r.area+'|'+r.trainer))];
+  (cf.targetBy==='trainer'?tg:[]).forEach(x=>{const n=mtTrainer(x.trainer);if(!trs.some(s=>s.split('|')[1]===n))trs.push(x.area+'|'+n)});
+  const T=trs.map(s=>{const[a,n]=s.split('|'),l=rows.filter(r=>r.area===a&&r.trainer===n),t=tgT(n);return{a,n,...agg(l,t??l.length*k)}})
+    .sort((x,y)=>MT_AREAS.indexOf(x.a)-MT_AREAS.indexOf(y.a)||x.a.localeCompare(y.a)||x.n.localeCompare(y.n,'vi'));
+  const tot=agg(rows,A.reduce((s,x)=>s+(x.t||0),0));
+  return{p,cf,k,rows,A,T,tot,demo:!!demo,range:mtRange(p),time:mtTime(mtRange(p)),upd:st.map(x=>x.updated_at).sort().pop()}}
+function mtSnapPrev(p){const sn=MCFG[mkey()]?.snaps||{},cur=ymdOfTs(LIVE.staff.find(x=>x.campaign_type===p.campaign_type&&x.program_id===p.program_id)?.updated_at);
+  const d=Object.keys(sn).filter(x=>x<cur&&sn[x][pkey(p)]).sort().pop();return d?{d,v:sn[d][pkey(p)]}:null}
+async function mtSaveSnaps(){
+  if(!MCFG_OK||!LIVE)return;const mk=mkey();if(MT_SNAPPED[mk])return;MT_SNAPPED[mk]=1;
+  const sn=structuredClone(MCFG[mk]?.snaps||{});let ch=false;
+  mtPrograms().forEach(p=>{const c=mtCompute(p),d=ymdOfTs(c.upd);if(!d)return;const v={tot:c.tot.ok,done:c.tot.done,a:Object.fromEntries(c.A.map(x=>[x.a,x.ok])),t:Object.fromEntries(c.T.map(x=>[x.n,x.ok]))};
+    sn[d]=sn[d]||{};if(JSON.stringify(sn[d][pkey(p)])!==JSON.stringify(v)){sn[d][pkey(p)]=v;ch=true}});
+  if(!ch)return;Object.keys(sn).sort().slice(0,-45).forEach(d=>delete sn[d]);
+  const{error}=await sb.from('mb2_media_month').upsert({month:mk,key:'snaps',data:sn,updated_at:new Date().toISOString()});
+  if(!error){MCFG[mk]=MCFG[mk]||{};MCFG[mk].snaps=sn}}
+async function mtLoad(){const{data,error}=await sb.from('mb2_media_month').select('month,key,data,updated_at,updated_by').limit(1000);
+  MCFG_OK=!error;MCFG={};(data||[]).forEach(r=>{MCFG[r.month]=MCFG[r.month]||{};MCFG[r.month][r.key]=r.data;if(r.key==='cfg')MCFG[r.month].cfgAt=r.updated_at})}
+const dlt=v=>v==null?'':v>0?` <small style="color:var(--g)">▲${v}</small>`:v<0?` <small style="color:var(--red)">▼${-v}</small>`:` <small style="color:var(--mut)">=</small>`;
+const pctTxt=(a,b)=>b?Math.round(a/b*1000)/10+'%':'—';
+const gapTxt=(ok,t,pt)=>{if(!t)return'—';const g=Math.round(ok-t*pt);return `<b style="color:${g>=0?'var(--g)':'var(--red)'}">${g>=0?'+':''}${g}</b>`};
+function pMediaMonth(){
+  if(!LIVE)return'';
+  const all=mtPrograms(),grps=[...new Set(all.map(p=>p.campaign_type))];
+  if(!grps.includes(S.mtGrp))S.mtGrp=grps.includes('noibo')?'noibo':grps[0]||'noibo';
+  const list=all.filter(p=>p.campaign_type===S.mtGrp);
+  const p=list.find(x=>pkey(x)===S.mtP)||list.find(x=>mtTime(mtRange(x)).st==='Đang chạy'||mtTime(mtRange(x)).st==='Ngày cuối')||list[0];
+  setTimeout(mtSaveSnaps);
+  const imp=`<button class="btn s p" id="mtImp">⬆ Import file truyền thông tháng</button><input type="file" id="mtFile" accept=".xlsx,.xls" hidden>`;
+  const C=MCFG[mkey()]||{};
+  const head=`<div class="head" style="margin-top:12px"><div><h3 style="font-size:17px;color:var(--g)">Truyền thông · Tháng ${S.month}/2026 ${badge(1,'otraining')}</h3><div class="sub">Tiến độ tự đồng bộ từ otraining mỗi sáng · Target, PG shop demo, trainer theo file import tháng${C.cfg?.file?`: <b>${esc(C.cfg.file)}</b> (${new Date(C.cfgAt).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})})`:''}</div></div><span class="sp"></span>${imp}</div><div class="note" id="mtMsg" hidden></div>
+  ${MCFG_OK?'':'<div class="note w">Chưa có bảng <b>mb2_media_month</b> trên Supabase nên chưa lưu được target/DS shop demo. Đang tính target mặc định = số PG × số clip.</div>'}
+  <div class="chips">${grps.map(g=>`<button class="chip ${g===S.mtGrp?'on':''}" data-mtg="${g}">${esc(MT_GRP[g]||g.toUpperCase())} ${all.filter(x=>x.campaign_type===g).length}</button>`).join('')}</div>`;
+  if(!p)return head+`<div class="note">Tháng ${S.month}/2026 chưa có chương trình truyền thông nào.</div>`;
+  const prog=`<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:14px">${list.map(x=>{const r=mtRange(x),tm=mtTime(r),c=mtCompute(x),pc=c.tot.t?Math.round(c.tot.ok/c.tot.t*100):0,on=x===p;
+    return `<button class="st" data-mtp="${esc(pkey(x))}" style="text-align:left;cursor:pointer;${on?'border:2px solid var(--g);background:var(--soft)':''}"><div class="h">${ddmm(r.from)} – ${ddmm(r.to)} · ${tm.st}</div><div class="l" style="margin:4px 0;font-size:13px">${esc(x.program_name)}</div><div class="bar" style="height:8px"><i style="width:${Math.min(100,pc)}%;background:${col(pc)}"></i></div><div class="h" style="margin-top:4px">${c.tot.ok}/${c.tot.t} clip · <b style="color:${col(pc)}">${pc}%</b> · thời gian ${Math.round(tm.pct*100)}%</div></button>`}).join('')}</div>`;
+  const c=mtCompute(p),tm=c.time,prev=mtSnapPrev(p),pv=prev?.v;
+  const fA=S.mtArea,fT=S.mtTr,q=S.mtQ.toLowerCase();
+  const pend=c.rows.filter(r=>!r.done&&(fA==='all'||r.area===fA)&&(fT==='all'||r.trainer===fT)&&(!q||(r.name+r.code+r.shop).toLowerCase().includes(q)))
+    .sort((a,b)=>MT_AREAS.indexOf(a.area)-MT_AREAS.indexOf(b.area)||a.trainer.localeCompare(b.trainer,'vi')||a.ok-b.ok);
+  const trOpts=[...new Set(c.rows.map(r=>r.trainer))].sort((a,b)=>a.localeCompare(b,'vi'));
+  const scope=c.demo?`PG tại shop load demo (${c.rows.length} PG)`:`Toàn bộ PG trên DS truyền thông (${c.rows.length} PG)`;
+  const cards=`<div class="note"><b>${esc(c.cf.label||p.program_name)}</b> · ${ddmm(c.range.from)}–${ddmm(c.range.to)} · ${tm.st}${tm.st==='Đang chạy'?` · còn ${tm.left} ngày`:''} · Chuẩn đạt: <b>1 PG × ${c.k} clip đúng</b> · Phạm vi: ${scope}${c.cf.targetBy?` · Target giao theo <b>${c.cf.targetBy==='area'?'khu vực':'trainer'}</b>`:' · Target mặc định = PG × clip'}${c.upd?` · Số liệu otraining lúc ${new Date(c.upd).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}`:''}</div>
+  <div class="stats">
+   <div class="st"><div class="h">CLIP ĐÚNG / TARGET</div><div class="v" style="color:${col(c.tot.t?c.tot.ok/c.tot.t*100:0)}">${c.tot.ok}<small style="font-size:14px;color:var(--mut)">/${c.tot.t}</small>${pv?dlt(c.tot.ok-pv.tot):''}</div><div class="h">${pctTxt(c.tot.ok,c.tot.t)} target${prev?` · so với ${ddmm(prev.d)}`:''}</div></div>
+   <div class="st"><div class="h">PG ĐỦ ${c.k} CLIP</div><div class="v" style="color:var(--g)">${c.tot.done}<small style="font-size:14px;color:var(--mut)">/${c.tot.pg}</small>${pv?dlt(c.tot.done-pv.done):''}</div><div class="h">${pctTxt(c.tot.done,c.tot.pg)} PG · còn ${c.tot.pg-c.tot.done} PG chưa đạt</div></div>
+   <div class="st"><div class="h">TIẾN ĐỘ THỜI GIAN</div><div class="v">${Math.round(tm.pct*100)}%</div><div class="h">Ngày ${tm.el}/${tm.tot} · chênh lệch ${gapTxt(c.tot.ok,c.tot.t,tm.pct)} clip</div></div>
+   <div class="st"><div class="h">CLIP BỊ LOẠI · LƯỢT XEM</div><div class="v" style="color:var(--red)">${c.tot.rej}</div><div class="h">${c.tot.views.toLocaleString('vi')} lượt xem</div></div></div>`;
+  const areaT=`<section class="card"><h3>Tiến độ theo khu vực</h3><div class="sub">Chênh lệch = clip đúng − target × % thời gian (âm là đang chậm)</div><div class="scroll"><table><thead><tr><th>Khu vực</th><th>Clip đúng / Target</th><th>PG đạt / PG</th><th>Chênh lệch</th><th>Bị loại</th>${c.demo?'<th>Clip toàn KV (tham khảo)</th>':''}</tr></thead><tbody>${c.A.map(x=>`<tr><td><b>${esc(x.a)}</b></td><td>${pbar(x.ok,x.t)}${pv?dlt(x.ok-(pv.a?.[x.a]??x.ok)):''}</td><td>${pbar(x.done,x.pg)}</td><td class="n">${gapTxt(x.ok,x.t,tm.pct)}</td><td class="n">${x.rej}</td>${c.demo?`<td class="n">${x.all}</td>`:''}</tr>`).join('')}
+   <tr style="background:var(--soft)"><td><b>TỔNG MB2</b></td><td>${pbar(c.tot.ok,c.tot.t)}</td><td>${pbar(c.tot.done,c.tot.pg)}</td><td class="n">${gapTxt(c.tot.ok,c.tot.t,tm.pct)}</td><td class="n">${c.tot.rej}</td>${c.demo?`<td class="n">${c.A.reduce((s,x)=>s+x.all,0)}</td>`:''}</tr></tbody></table></div></section>`;
+  const trT=`<section class="card"><h3>Tiến độ theo trainer</h3><div class="sub">${c.cf.targetBy==='trainer'?'Target theo bảng giao target tháng':'Target trainer = số PG × '+c.k+' clip'} · sắp xếp theo khu vực</div><div class="scroll"><table><thead><tr><th>Khu vực</th><th>Trainer</th><th>Clip đúng / Target</th><th>PG đạt / PG</th><th>Chênh lệch</th><th>Bị loại</th></tr></thead><tbody>${c.T.map(x=>`<tr><td style="color:var(--mut)">${esc(x.a)}</td><td><b>${esc(x.n)}</b></td><td>${pbar(x.ok,x.t)}${pv?dlt(x.ok-(pv.t?.[x.n]??x.ok)):''}</td><td>${pbar(x.done,x.pg)}</td><td class="n">${gapTxt(x.ok,x.t,tm.pct)}</td><td class="n">${x.rej}</td></tr>`).join('')}</tbody></table></div></section>`;
+  const per=20,pages=Math.max(1,Math.ceil(pend.length/per));S.mtPg=Math.min(S.mtPg||1,pages);
+  const pendT=`<section class="card"><div class="head"><div><h3 style="color:var(--red)">PG chưa hoàn thành · ${pend.length} PG</h3><div class="sub">Chưa đủ ${c.k} clip đúng${tm.st==='Đang chạy'?` · còn ${tm.left} ngày`:''} · dùng để nhắc nhở</div></div><span class="sp"></span>
+   <select id="mtArea" aria-label="Khu vực"><option value="all">Tất cả khu vực</option>${c.A.map(x=>`<option ${x.a===fA?'selected':''}>${esc(x.a)}</option>`).join('')}</select>
+   <select id="mtTr" aria-label="Trainer"><option value="all">Tất cả trainer</option>${trOpts.map(n=>`<option ${n===fT?'selected':''}>${esc(n)}</option>`).join('')}</select>
+   <input type="search" id="mtQ" placeholder="Tìm tên, mã NV, shop…" value="${esc(S.mtQ)}" aria-label="Tìm PG">
+   <button class="btn s" id="mtCopy">📋 Copy tin nhắc</button><button class="btn s" id="mtXls">⬇ Excel</button></div>
+   ${pend.length?`<div class="scroll"><table><thead><tr><th>Khu vực</th><th>Trainer</th><th>PG</th><th>Mã NV</th><th>Shop</th><th>Clip đúng</th><th>Bị loại</th></tr></thead><tbody>${pend.slice((S.mtPg-1)*per,S.mtPg*per).map(r=>`<tr><td style="color:var(--mut)">${esc(r.area)}</td><td>${esc(r.trainer)}</td><td><b>${esc(r.name)}</b>${r.inTT?'':' <span class="tag" style="background:#fde8eb;color:var(--red)">Không có trên DS TT</span>'}</td><td>${esc(r.code)}</td><td style="font-size:10px;color:var(--mut)">${esc(r.shop)}</td><td class="n"><b style="color:${r.ok?'var(--org)':'var(--red)'}">${r.ok}/${c.k}</b></td><td class="n">${r.rej||''}</td></tr>`).join('')}</tbody></table></div>${pages>1?`<div class="pager">${Array.from({length:pages},(_,i)=>i+1).map(i=>`<button class="${i===S.mtPg?'on':''}" data-mtpg="${i}">${i}</button>`).join('')}</div>`:''}`:'<div class="note">Tất cả PG trong bộ lọc đã hoàn thành 🎉</div>'}</section>`;
+  const L=(C.links||{})[pkey(p)]||[],lm={};L.forEach(l=>{(lm[l.c]=lm[l.c]||[]).push(l)});
+  const top=[...c.rows].filter(r=>r.ok>0).sort((a,b)=>b.ok-a.ok||b.views-a.views).slice(0,20);
+  const topT=`<section class="card"><h3>Top PG theo clip đúng</h3><div class="sub">${L.length?`Link bài theo file import (${L.length} link)`:'Chưa có link bài — import file truyền thông tháng (sheet ChiTietLink) để xem link'}</div><div class="scroll"><table><thead><tr><th>#</th><th>PG</th><th>Khu vực</th><th>Trainer</th><th>Clip đúng</th><th>Lượt xem</th><th>Link bài</th></tr></thead><tbody>${top.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.area)}</td><td style="color:var(--mut)">${esc(r.trainer)}</td><td class="n">${r.ok}</td><td class="n">${r.views.toLocaleString('vi')}</td><td>${(lm[r.code]||[]).slice(0,4).map((l,j)=>`<a href="${esc(/^https?:/.test(l.u)?l.u:'#')}" target="_blank" rel="noopener" class="tag" style="${l.s==='approved'?'':'background:#fde8eb;color:var(--red)'}" title="${esc(l.s)} · ${l.v||0} view">${esc(/face|fb/i.test(l.p)?'FB':'TT')}${j+1}</a>`).join(' ')}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có PG nào có clip đúng</td></tr>'}</tbody></table></div></section>`;
+  const tabs=`<div class="utabs">${[['area','Khu vực'],['trainer','Trainer'],['pend',`Chưa hoàn thành (${c.tot.pg-c.tot.done})`],['top','Top PG & link']].map(([k,l])=>`<button class="utab ${S.mtTab===k?'on':''}" data-mtt="${k}">${l}</button>`).join('')}</div>`;
+  const body={area:areaT,trainer:trT,pend:pendT,top:topT}[S.mtTab]||areaT;
+  return head+prog+cards+tabs+body+mtCfgCard()}
+function mtCfgCard(){const C=MCFG[mkey()]||{},ps=mtPrograms().filter(p=>mtCfg(p).label);
+  if(!ps.length)return'';
+  return `<section class="card"><h3>Cấu hình tháng ${S.month}/2026 (từ file import)</h3><div class="scroll"><table><thead><tr><th>Chương trình otraining</th><th>Hạng mục trong file</th><th>Thời gian</th><th>Chuẩn</th><th>Phạm vi</th><th>Target</th></tr></thead><tbody>${ps.map(p=>{const f=mtCfg(p);return `<tr><td><b>${esc(p.program_name)}</b></td><td style="font-size:10px">${esc(f.label)}</td><td>${ddmm(f.from)}–${ddmm(f.to)}</td><td>${f.clips} clip/PG</td><td>${f.scope==='demo'?'PG shop demo ('+(C.demo?.rows?.length||0)+')':'Toàn bộ PG'}</td><td>${f.targetBy?`${(f.targets||[]).reduce((s,x)=>s+x.t,0)} · theo ${f.targetBy==='area'?'KV':'trainer'}`:'Mặc định'}</td></tr>`}).join('')}</tbody></table></div><div class="sub" style="margin:8px 0 0">Bản đồ trainer: ${(C.tmap||[]).length} PG · Link bài: ${Object.values(C.links||{}).reduce((s,l)=>s+l.length,0)} link. Import lại file mới để cập nhật.</div></section>`}
+
+/* ----- Import file truyền thông tháng ----- */
+function mtRows(X,ws){return X.utils.sheet_to_json(ws,{header:1,defval:'',raw:true})}
+function mtYmd(v){if(v instanceof Date&&!isNaN(v))return `${v.getFullYear()}-${p2(v.getMonth()+1)}-${p2(v.getDate())}`;
+  if(typeof v==='number'&&v>30000){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+  const m=/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/.exec(String(v));return m?`${m[3]}-${p2(m[2])}-${p2(m[1])}`:''}
+const mtCode=v=>String(v??'').trim().replace(/\.0+$/,'');
+function mtHead(rows,need){const i=rows.findIndex(r=>need.every(n=>r.some(c=>norm(c)===n||norm(c).startsWith(n))));if(i<0)return null;
+  const h=rows[i].map(norm),ix=n=>h.findIndex(c=>c===n||c.startsWith(n));return{i,ix,h}}
+function mtFindSheet(X,wb,need){for(const n of wb.SheetNames){const r=mtRows(X,wb.Sheets[n]),hd=mtHead(r,need);if(hd)return{rows:r,...hd,name:n}}return null}
+function mtParse(X,wb){
+  const out={items:[],tmap:[],demo:null,links:{},programsInFile:new Set(),warn:[]};
+  // 1. Hạng mục (Từ ngày / Đến ngày / × N clip)
+  const B=mtFindSheet(X,wb,['hangmuc','tungay','denngay']);
+  if(B){for(const r of B.rows.slice(B.i+1)){const lab=String(r[0]||'').trim();if(!lab)break;const f=mtYmd(r[B.ix('tungay')]),t=mtYmd(r[B.ix('denngay')]);if(!f||!t)continue;
+    out.items.push({label:lab,from:f,to:t,clips:+((/[×x]\s*(\d+)\s*clip/i.exec(lab)||[])[1]||1)})}}
+  else out.warn.push('Không thấy bảng Hạng mục (Từ ngày/Đến ngày)');
+  // 2. Tên chương trình có trong file
+  const TD=mtFindSheet(X,wb,['manv','khuvuc','daduyettt']);
+  if(TD)TD.rows[TD.i].forEach(c=>{const m=/^(.*?)\s*-\s*(Nộp|Đúng|Target|Tỷ lệ)/.exec(String(c));if(m)out.programsInFile.add(m[1].trim())});
+  const LK=mtFindSheet(X,wb,['manv','tenchuongtrinh','link']);
+  if(LK){const iC=LK.ix('manv'),iP=LK.ix('tenchuongtrinh'),iL=LK.ix('link'),iS=LK.ix('trangthai'),iF=LK.ix('platform'),iV=LK.ix('view');
+    LK.rows.slice(LK.i+1).forEach(r=>{const pn=String(r[iP]||'').trim();if(!pn||!r[iL])return;out.programsInFile.add(pn);(out.links[pn]=out.links[pn]||[]).push({c:mtCode(r[iC]),u:String(r[iL]).trim(),p:iF>=0?String(r[iF]):'',s:iS>=0?String(r[iS]):'',v:iV>=0?+r[iV]||0:0})})}
+  // 3. Bản đồ trainer
+  const NV=mtFindSheet(X,wb,['manv','trainerql']);
+  if(NV){const g=n=>NV.ix(n);NV.rows.slice(NV.i+1).forEach(r=>{const code=mtCode(r[g('manv')]);if(!code||!r[g('trainerql')])return;
+    out.tmap.push({code,name:String(r[g('hoten')]??'').trim(),area:String(r[g('khuvuc')]??'').trim().toUpperCase(),trainer:String(r[g('trainerql')]).trim(),shop:g('shop')>=0?String(r[g('shop')]).trim():'',channel:g('kenh')>=0?String(r[g('kenh')]).trim():''})})}
+  // 4. PG shop load demo
+  const DM=mtFindSheet(X,wb,['manv','tinhtarget','trainer']);
+  if(DM){const g=n=>DM.ix(n);out.demo={rows:DM.rows.slice(DM.i+1).filter(r=>mtCode(r[g('manv')])&&norm(r[g('tinhtarget')])==='co').map(r=>({code:mtCode(r[g('manv')]),name:String(r[g('hotenpg')]??'').trim(),area:String(r[g('khuvuc')]).trim().toUpperCase(),trainer:String(r[g('trainer')]).trim(),shop:String(r[g('tenshop')]??'').trim(),channel:String(r[g('kenh')]??'').trim()}))};
+    const hint=[...wb.SheetNames.flatMap(n=>mtRows(X,wb.Sheets[n]).flat())].map(String).find(s=>/shop load demo/i.test(s)&&/\d{1,2}\s*-\s*\d{1,2}\/\d{1,2}/.test(s));
+    out.demo.hint=hint||''}
+  // 5. Target
+  let tgt=null;const isT=c=>/target/i.test(c)&&norm(c)!=='tinhtarget';
+  for(const n of wb.SheetNames){const r=mtRows(X,wb.Sheets[n]),hd=mtHead(r,['khuvuc','trainer']);if(hd&&r[hd.i].some(isT)){tgt={rows:r,...hd};break}}
+  out.targets=[];
+  if(tgt){const iA=tgt.ix('khuvuc'),iT=tgt.ix('trainer');let area='';
+    tgt.rows[tgt.i].forEach((h,ci)=>{if(!isT(h))return;const byArea=/\bKV\b|khu vực/i.test(h),list=[];area='';const seen=new Set();
+      tgt.rows.slice(tgt.i+1).forEach(r=>{if(/total|tổng/i.test(String(r[iA])+String(r[0])))return;if(r[iA])area=String(r[iA]).trim().toUpperCase();const v=+r[ci];if(!v)return;
+        if(byArea){if(!seen.has(area)){seen.add(area);list.push({area,trainer:null,t:v})}}else if(r[iT])list.push({area,trainer:String(r[iT]).trim(),t:v})});
+      out.targets.push({head:String(h),byArea,list})})}
+  return out}
+function mtOverlap(a,b){const f=Math.max(dnum(a.from),dnum(b.from)),t=Math.min(dnum(a.to),dnum(b.to));return Math.max(0,t-f+1)}
+function mtScore(label,range,p){const w=new Set(words(label)),pw=words(p.program_name);const tk=pw.length?pw.filter(x=>w.has(x)).length/pw.length:0;
+  const ld=dnum(range.to)-dnum(range.from)+1;return tk+(ld>0?mtOverlap(range,{from:ymdOfTs(p.start_date),to:ymdOfTs(p.end_date||p.start_date)})/ld:0)}
+function mtDayRange(s,year){const m=/(\d{1,2})\s*-\s*(\d{1,2})\s*\/\s*(\d{1,2})/.exec(s);return m?{from:`${year}-${p2(m[3])}-${p2(m[1])}`,to:`${year}-${p2(m[3])}-${p2(m[2])}`}:null}
+async function mtImport(f){
+  const msg=$('#mtMsg');msg.hidden=false;msg.textContent='Đang đọc file…';
+  try{
+    if(!MCFG_OK)throw new Error('chưa có bảng mb2_media_month trên Supabase (chạy file SQL trước)');
+    const X=await loadXLSX(),wb=X.read(await f.arrayBuffer(),{type:'array'}),P=mtParse(X,wb);
+    if(!P.items.length)throw new Error('không đọc được bảng Hạng mục trong file');
+    const mk=P.items[0].from.slice(0,7),year=mk.slice(0,4);
+    const a=mk+'-01',b=`${mk}-${p2(new Date(+year,+mk.slice(5),0).getDate())}`;
+    let cand=LIVE.programs.filter(p=>{const f0=ymdOfTs(p.start_date),t0=ymdOfTs(p.end_date||p.start_date);return f0<=b&&t0>=a});
+    const inFile=cand.filter(p=>[...P.programsInFile].some(n=>norm(n)===norm(p.program_name)));if(inFile.length)cand=inFile;
+    // ghép hạng mục ↔ chương trình (điểm cao nhất, mỗi chương trình 1 lần)
+    const pairs=[];P.items.forEach((it,i)=>cand.forEach(p=>pairs.push({i,p,s:mtScore(it.label,it,p)})));pairs.sort((x,y)=>y.s-x.s);
+    const used=new Set(),map={};pairs.forEach(x=>{if(map[x.i]||used.has(pkey(x.p))||x.s<0.5)return;map[x.i]=x.p;used.add(pkey(x.p))});
+    const programs={};
+    P.items.forEach((it,i)=>{const p=map[i];if(!p)return;programs[pkey(p)]={label:it.label,from:it.from,to:it.to,clips:it.clips,scope:'all',targetBy:null,targets:[]}});
+    // target: khớp cột target với hạng mục theo khoảng ngày trong tiêu đề, sau đó theo từ khoá
+    P.targets.forEach(tc=>{const dr=mtDayRange(tc.head,year);let best=-1,bi=-1;P.items.forEach((it,i)=>{if(!map[i])return;let s=new Set(words(tc.head)).size?words(it.label).filter(w=>words(tc.head).includes(w)).length/10:0;if(dr&&dr.from===it.from&&dr.to===it.to)s+=5;if(s>best){best=s;bi=i}});
+      if(bi>=0&&best>0){const pr=programs[pkey(map[bi])];pr.targetBy=tc.byArea?'area':'trainer';pr.targets=tc.list.map(x=>({...x,trainer:x.trainer?mtTrainer(x.trainer):null}))}});
+    // PG shop demo → hạng mục có ghi "shop load demo"
+    let demo=null;
+    if(P.demo?.rows.length){const dr=mtDayRange(P.demo.hint,year);let bi=P.items.findIndex((it,i)=>map[i]&&dr&&dr.from===it.from&&dr.to===it.to);
+      if(bi<0)bi=P.items.findIndex((it,i)=>map[i]&&/demo/i.test(it.label));if(bi<0)bi=P.items.findIndex((it,i)=>map[i]&&programs[pkey(map[i])].targetBy==='area');
+      if(bi>=0){const k=pkey(map[bi]);programs[k].scope='demo';demo={pkey:k,rows:P.demo.rows}}}
+    const links={};Object.entries(P.links).forEach(([n,l])=>{const p=cand.find(x=>norm(x.program_name)===norm(n))||LIVE.programs.find(x=>norm(x.program_name)===norm(n));if(p)links[pkey(p)]=l});
+    const{data:{session}}=await sb.auth.getSession(),by=session?.user?.email||'',ts=new Date().toISOString();
+    const up=[{month:mk,key:'cfg',data:{programs,file:f.name,by},updated_at:ts,updated_by:by},{month:mk,key:'tmap',data:P.tmap,updated_at:ts,updated_by:by},{month:mk,key:'links',data:links,updated_at:ts,updated_by:by}];
+    if(demo)up.push({month:mk,key:'demo',data:demo,updated_at:ts,updated_by:by});
+    msg.textContent='Đang lưu…';const{error}=await sb.from('mb2_media_month').upsert(up);if(error)throw error;
+    await mtLoad();MT_SNAPPED={};
+    const mm=+mk.slice(5);if(mm!==S.month&&[8,9,10,11,12].includes(mm)){S.month=mm;store.set('month',mm);$('#month').value=mm;applyLive();load()}
+    render();const m2=$('#mtMsg');m2.hidden=false;
+    m2.innerHTML=`Đã import <b>${esc(f.name)}</b> vào tháng ${mm}/${year}:<br>`+P.items.map((it,i)=>`• ${esc(it.label)} → ${map[i]?`<b>${esc(map[i].program_name)}</b> (${it.clips} clip/PG${programs[pkey(map[i])].scope==='demo'?', PG shop demo':''}${programs[pkey(map[i])].targetBy?', target theo '+(programs[pkey(map[i])].targetBy==='area'?'KV':'trainer'):''})`:'<span style="color:var(--red)">không khớp chương trình otraining nào</span>'}`).join('<br>')+`<br>• Bản đồ trainer: ${P.tmap.length} PG · Link bài: ${Object.values(links).reduce((s,l)=>s+l.length,0)}`+(P.warn.length?'<br>⚠ '+P.warn.join('; '):'');
+    toast('Đã import file truyền thông')}
+  catch(er){msg.textContent='Không import được: '+(er.message||er)+(/row-level|policy|permission/i.test(er.message||'')?' — chỉ tài khoản Admin được import.':'')}}
+$('#app').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.mtg){S.mtGrp=d.mtg;S.mtP=null;render()}
+  if(d.mtp){S.mtP=d.mtp;S.mtPg=1;render()}
+  if(d.mtt){S.mtTab=d.mtt;render()}
+  if(d.mtpg){S.mtPg=+d.mtpg;render()}
+  if(b.id==='mtImp')$('#mtFile').click();
+  if(b.id==='mtCopy'||b.id==='mtXls'){const all=mtPrograms().filter(p=>p.campaign_type===S.mtGrp),p=all.find(x=>pkey(x)===S.mtP)||all.find(x=>['Đang chạy','Ngày cuối'].includes(mtTime(mtRange(x)).st))||all[0];if(!p)return;
+    const c=mtCompute(p),q=S.mtQ.toLowerCase(),pend=c.rows.filter(r=>!r.done&&(S.mtArea==='all'||r.area===S.mtArea)&&(S.mtTr==='all'||r.trainer===S.mtTr)&&(!q||(r.name+r.code+r.shop).toLowerCase().includes(q)));
+    if(b.id==='mtCopy'){const g={};pend.forEach(r=>{(g[r.trainer]=g[r.trainer]||[]).push(r)});
+      const txt=`📣 NHẮC TRUYỀN THÔNG: ${p.program_name} (${ddmm(c.range.from)}–${ddmm(c.range.to)})${c.time.st==='Đang chạy'?` · còn ${c.time.left} ngày`:c.time.st==='Ngày cuối'?' · HÔM NAY LÀ NGÀY CUỐI':''}\nYêu cầu: mỗi PG ${c.k} clip đúng. Còn ${pend.length} PG chưa đạt:\n`+Object.entries(g).map(([t,l])=>`\n👉 Trainer ${t} (${l.length} PG):\n`+l.map((r,i)=>`${i+1}. ${r.name} – ${r.code} – ${r.ok}/${c.k} clip${r.rej?` (${r.rej} bị loại)`:''}${r.shop?` – ${r.shop}`:''}`).join('\n')).join('\n');
+      copy(txt,`Đã copy tin nhắc ${pend.length} PG`)}
+    else saveXLSX([['Chua hoan thanh',[['Khu vực','Trainer','Họ tên PG','Mã NV','Shop','Clip đúng','Chuẩn','Bị loại','Có trên DS TT'],...pend.map(r=>[r.area,r.trainer,r.name,r.code,r.shop,r.ok,c.k,r.rej,r.inTT?'Có':'Không'])]],
+      ['Theo khu vuc',[['Khu vực','Target','Clip đúng','% đạt','PG','PG đạt','Bị loại'],...c.A.map(x=>[x.a,x.t,x.ok,x.t?Math.round(x.ok/x.t*1000)/10:0,x.pg,x.done,x.rej]),['TỔNG',c.tot.t,c.tot.ok,c.tot.t?Math.round(c.tot.ok/c.tot.t*1000)/10:0,c.tot.pg,c.tot.done,c.tot.rej]]],
+      ['Theo trainer',[['Khu vực','Trainer','Target','Clip đúng','% đạt','PG','PG đạt','Bị loại'],...c.T.map(x=>[x.a,x.n,x.t,x.ok,x.t?Math.round(x.ok/x.t*1000)/10:0,x.pg,x.done,x.rej])]]],`TruyenThong_${p.program_name.replace(/[^\p{L}\p{N}]+/gu,'_')}_${todayVN()}.xlsx`)}});
+$('#app').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
+  if(id==='mtArea'){S.mtArea=v;S.mtPg=1;render()}if(id==='mtTr'){S.mtTr=v;S.mtPg=1;render()}
+  if(id==='mtFile'&&e.target.files[0]){mtImport(e.target.files[0]);e.target.value=''}});
+$('#app').addEventListener('input',e=>{if(e.target.id==='mtQ'){S.mtQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#mtQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}});
+
+const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;const h=h0.replace(/(<div class="note">Đang xem tiến độ:[\s\S]*?<\/div>)/,'$1'+kcSection());if(S.kpiMain==='Truyền thông')return h.split('<div class="note">Chiến dịch')[0].replace(/<div class="utabs">[\s\S]*?<\/div>\s*$/,'')+pMediaMonth();if(S.kpiSub==='Test Online')return h.split('<div class="note">Chiến dịch')[0]+pTestLive();return h.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
 function render(){const p=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';$('#app').innerHTML=PAGES[p]();$('#pageTitle').textContent=TITLES[p];document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));strip();$('#nav').classList.remove('open')}
 const toTSV=(h,rows)=>[h,...rows].map(r=>r.map(v=>String(v).replace(/\t|\n/g,' ')).join('\t')).join('\n');
 async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Trình duyệt chặn sao chép')}}
