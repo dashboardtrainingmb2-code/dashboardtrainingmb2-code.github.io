@@ -918,7 +918,29 @@ function ocsSummary(){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0">${tile('Nhân viên đạt KPI',num(tot.dat_kpi))}${tile('Đủ mốc follower',num(tot.du_moc))}${tile('Hỗ trợ KPI',vnd(tot.ho_tro))}${tile('Thưởng vinh danh',vnd(tot.vinh_danh))}${tile('Tổng chi',vnd(tot.tong_chi))}</div>
   ${areas.length?`<div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Đạt KPI</th><th>Đủ mốc</th><th>Hỗ trợ KPI</th><th>Vinh danh</th><th>Tổng chi</th></tr></thead><tbody>${areas.map(a=>`<tr><td><b>${esc(a.area)}</b></td><td class="n">${num(a.dat_kpi)}</td><td class="n">${num(a.du_moc)}</td><td class="n">${vnd(a.ho_tro)}</td><td class="n">${vnd(a.vinh_danh)}</td><td class="n">${vnd(a.tong_chi)}</td></tr>`).join('')}</tbody></table></div>`:''}</section>`;
 }
-function pOCS(){return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu sống từ hệ thống <b>OCS — Trang miền MB2</b> (tự cập nhật). Chọn "Kỳ xem" ngay trong trang để đổi tháng. <a href="${OCS_EMBED}" target="_blank" rel="noopener">Mở ở tab mới ↗</a></div>`+ocsSummary()+embedFrame(OCS_EMBED,'OCS — Trang miền MB2');}
+function ocsReminderText(){
+  if(!(LIVE&&LIVE.ocsp&&LIVE.ocsp.length))return 'Chưa có dữ liệu tiến độ OCS.';
+  const rows=LIVE.ocsp.filter(x=>x.month===mkey()&&x.area!=='MB2').sort((a,b)=>(b.can_xu_ly||0)-(a.can_xu_ly||0));
+  if(!rows.length)return 'Chưa có dữ liệu tiến độ OCS tháng '+S.month+'/2026.';
+  const L=['📢 NHẮC TIẾN ĐỘ OCS – MB2 · Tháng '+S.month+'/2026','Ưu tiên kèm các khu vực còn nhiều PG chưa đạt chuẩn kênh:',''];
+  rows.forEach((r,i)=>{
+    const p=[];if(r.dao_tao_nd)p.push('Đào tạo nội dung '+r.dao_tao_nd);if(r.don_doc)p.push('Đôn đốc '+r.don_doc);if(r.nang_chat_luong)p.push('Nâng chất lượng '+r.nang_chat_luong);if(r.kich_hoat)p.push('Kích hoạt '+r.kich_hoat);
+    L.push((i+1)+'. '+r.area+' — cần xử lý '+Number(r.can_xu_ly||0).toLocaleString('vi-VN')+'/'+Number(r.tong_nv||0).toLocaleString('vi-VN')+' PG (đang tốt '+Number(r.dang_tot||0).toLocaleString('vi-VN')+')');
+    if(p.length)L.push('   → '+p.join(' · '));
+  });
+  L.push('');L.push('Mục tiêu: tăng số PG "đang tốt" — đăng video đều, có video OPPO, đạt mức tương tác.');
+  return L.join('\n');
+}
+function ocsProgress(){
+  if(!(LIVE&&LIVE.ocsp&&LIVE.ocsp.length))return '';
+  const rows=LIVE.ocsp.filter(x=>x.month===mkey()&&x.area!=='MB2');if(!rows.length)return '';
+  const num=n=>Number(n||0).toLocaleString('vi-VN');
+  const pct=r=>r.tong_nv?Math.round(r.dang_tot/r.tong_nv*1000)/10:0;
+  const sorted=[...rows].sort((a,b)=>(b.can_xu_ly||0)-(a.can_xu_ly||0));
+  return `<section class="card"><div class="head"><div><h3>Tiến độ thực thi · Khu vực cần đẩy</h3><div class="sub">Tháng ${S.month}/2026 · "Cần xử lý" = PG chưa đạt chuẩn kênh, cần kèm</div></div><span class="sp"></span><button class="btn" id="cpOCS">📋 Copy lời nhắc khu vực chậm</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Tổng PG</th><th>Đang tốt</th><th>Tiến độ</th><th>Cần xử lý</th><th>Đào tạo ND</th><th>Nâng CL</th><th>Kích hoạt</th><th>Đôn đốc</th></tr></thead><tbody>${sorted.map(r=>`<tr><td><b>${esc(r.area)}</b></td><td class="n">${num(r.tong_nv)}</td><td class="n">${num(r.dang_tot)}</td><td class="n">${pct(r)}%</td><td class="n" style="color:#c0392b;font-weight:800">${num(r.can_xu_ly)}</td><td class="n">${num(r.dao_tao_nd)}</td><td class="n">${num(r.nang_chat_luong)}</td><td class="n">${num(r.kich_hoat)}</td><td class="n">${num(r.don_doc)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function pOCS(){return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu <b>OCS – MB2</b> tự cập nhật hằng ngày (không cần đăng nhập). Nguồn: hệ thống OCS đo lường kênh TikTok nhân viên. <a href="${OCS_EMBED}" target="_blank" rel="noopener">Mở trang OCS gốc ↗</a></div>`+ocsSummary()+ocsProgress();}
 function pCoaching(){return hero('coaching')+`<div class="note" style="margin-top:12px">Hệ thống <b>Coaching · Target · KPI Trainer</b> (số liệu sống). Lần đầu mở cần <b>đăng nhập bằng tài khoản được cấp</b> ngay trong khung bên dưới. <a href="${COACH_URL}" target="_blank" rel="noopener">Mở ở tab mới ↗</a></div>`+embedFrame(COACH_URL,'OPPO Training KPI — Coaching');}
 function pMore(){return hero('morong')+`<section class="card"><h3>Liên kết các dashboard hệ thống</h3><div class="sub">Gắn đường dẫn tới các dashboard khác (Power BI, Looker Studio, Google Sheet, hệ thống OPPO…) để mở nhanh từ một nơi.</div>
   <div class="tgrid">${LINKS.map((l,i)=>`<div class="tc"><b>${esc(l.n)}</b><div style="font-size:10px;color:var(--mut);overflow-wrap:anywhere;margin:4px 0 10px">${esc(l.u)}</div><div class="row"><a class="btn s p" style="display:inline-flex;align-items:center;text-decoration:none" href="${/^https:\/\//.test(l.u)?esc(l.u):'#morong'}" target="_blank" rel="noopener">Mở dashboard ↗</a><button class="btn s d" data-dellink="${i}">Xóa</button></div></div>`).join('')}</div>
@@ -955,8 +977,8 @@ async function fetchLive(){
   const qAll=async t=>{let out=[];for(let i=0;i<50000;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break}return out};
   const q=async(t,o)=>{let r=sb.from(t).select('*');if(o)r=r.order(o,{ascending:false});const{data,error}=await r.limit(5000);if(error)throw error;return data||[]};
   const [trainers,programs,area,staff,hr,tests,targets,logs]=await Promise.all([q('mb2_trainers'),q('mb2_media_programs','end_date'),q('mb2_media_area'),qAll('mb2_media_staff'),q('mb2_hr_monthly'),q('mb2_test_online'),q('mb2_kpi_target'),q('mb2_sync_log','ran_at')]);
-  const [pr,mr,kc,oc]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000),sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000),sb.from('mb2_ocs').select('*').limit(5000)]);
-  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[]),ocs:oc.error?[]:(oc.data||[])};applyLive();
+  const [pr,mr,kc,oc,op]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000),sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000),sb.from('mb2_ocs').select('*').limit(5000),sb.from('mb2_ocs_progress').select('*').limit(5000)]);
+  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[]),ocs:oc.error?[]:(oc.data||[]),ocsp:op.error?[]:(op.data||[])};applyLive();
   try{await mtLoad()}catch(e){MCFG_OK=false}
   if(MCFG_OK){const sc=MCFG.all?.camps;if(Array.isArray(sc)){MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...sc);store.set('camps',MANUAL_CAMPS)}else if(MANUAL_CAMPS.length)campSync(true);applyLive()}
 }
@@ -1442,6 +1464,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.id==='saveTg'){const cs=Object.values(KPICATS).flat();TRAINERS.forEach((t,ti)=>cs.forEach((c,ci)=>{const v=+$(`#tg_${ti}_${ci}`).value;if(v>0)KPI[t.n][c].t=v}));toast('Đã lưu target tháng '+S.month)}
   if(b.id==='addLink'){const n=$('#lN').value.trim(),u=$('#lU').value.trim();if(!n||!/^https:\/\//.test(u)){toast('Nhập tên và đường dẫn bắt đầu bằng https://');return}LINKS.push({n,u});saveAll();render()}
   if(d.dellink){LINKS.splice(+d.dellink,1);saveAll();render()}
+  if(b.id==='cpOCS'){copy(ocsReminderText(),'Đã copy lời nhắc tiến độ các khu vực')}
   if(b.id==='tplBtn')copy('Mã PG,Họ tên,Khu vực,Shop,Trainer,Sao,Thâm niên,Trạng thái\nPG00001,Nguyễn Thị Lan,HẢI PHÒNG,TGDĐ Lê Chân 1,Nguyễn Văn An,3,14,Đang làm','Đã sao chép file mẫu — dán vào Excel/Notepad, lưu .csv');
   if(b.id==='resetBtn'){IMPORTED=null;try{['pgs','areas2','trainers2','camps','links'].forEach(k=>localStorage.removeItem('mb2_'+k))}catch(e){}AREAS=DEF_AREAS.slice();TRAINERS=DEF_TRAINERS.map(([n,a])=>({n,a:DEF_AREAS[a]}));MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...DEF_CAMPS.map(c=>({...c})));applyLive();LINKS=DEF_LINKS.slice();load();render();toast('Đã về dữ liệu mẫu')}
 });
