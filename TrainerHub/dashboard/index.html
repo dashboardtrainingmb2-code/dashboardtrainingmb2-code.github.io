@@ -904,6 +904,7 @@ function pData(){return hero('data')+`<section class="card"><h3>Import danh sác
 
 /* ---------- MỞ RỘNG ---------- */
 const OCS_URL='https://script.google.com/macros/s/AKfycbyLdKCckJADnUt4SE2UttegbEuDgoznBKujTgFs-fT4448q-DtjSZi5sd0uc1pREp9V/exec';
+const OCS_EMBED=OCS_URL+'?kv=1'; /* trang miền MB2 */
 const COACH_URL='https://script.google.com/macros/s/AKfycbzwcwKGCoFcDqkJkY7AsqZovFNL7xf6uG-FfgNJAIkPXTMIjDSYI7xj2UvudB547ffy/exec';
 function embedFrame(url,title){return `<section class="card" style="padding:0;overflow:hidden;margin-top:14px"><iframe src="${url}" title="${esc(title)}" loading="lazy" style="width:100%;height:calc(100vh - 150px);min-height:720px;border:0;display:block;background:#fff"></iframe></section>`}
 function ocsSummary(){
@@ -917,7 +918,7 @@ function ocsSummary(){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0">${tile('Nhân viên đạt KPI',num(tot.dat_kpi))}${tile('Đủ mốc follower',num(tot.du_moc))}${tile('Hỗ trợ KPI',vnd(tot.ho_tro))}${tile('Thưởng vinh danh',vnd(tot.vinh_danh))}${tile('Tổng chi',vnd(tot.tong_chi))}</div>
   ${areas.length?`<div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Đạt KPI</th><th>Đủ mốc</th><th>Hỗ trợ KPI</th><th>Vinh danh</th><th>Tổng chi</th></tr></thead><tbody>${areas.map(a=>`<tr><td><b>${esc(a.area)}</b></td><td class="n">${num(a.dat_kpi)}</td><td class="n">${num(a.du_moc)}</td><td class="n">${vnd(a.ho_tro)}</td><td class="n">${vnd(a.vinh_danh)}</td><td class="n">${vnd(a.tong_chi)}</td></tr>`).join('')}</tbody></table></div>`:''}</section>`;
 }
-function pOCS(){return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu sống từ hệ thống <b>OCS</b> (tự cập nhật). Chọn "Kỳ xem" ngay trong bảng để đổi tháng. <a href="${OCS_URL}" target="_blank" rel="noopener">Mở ở tab mới ↗</a></div>`+ocsSummary()+embedFrame(OCS_URL,'OCS — Đo lường kênh TikTok');}
+function pOCS(){return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu sống từ hệ thống <b>OCS — Trang miền MB2</b> (tự cập nhật). Chọn "Kỳ xem" ngay trong trang để đổi tháng. <a href="${OCS_EMBED}" target="_blank" rel="noopener">Mở ở tab mới ↗</a></div>`+ocsSummary()+embedFrame(OCS_EMBED,'OCS — Trang miền MB2');}
 function pCoaching(){return hero('coaching')+`<div class="note" style="margin-top:12px">Hệ thống <b>Coaching · Target · KPI Trainer</b> (số liệu sống). Lần đầu mở cần <b>đăng nhập bằng tài khoản được cấp</b> ngay trong khung bên dưới. <a href="${COACH_URL}" target="_blank" rel="noopener">Mở ở tab mới ↗</a></div>`+embedFrame(COACH_URL,'OPPO Training KPI — Coaching');}
 function pMore(){return hero('morong')+`<section class="card"><h3>Liên kết các dashboard hệ thống</h3><div class="sub">Gắn đường dẫn tới các dashboard khác (Power BI, Looker Studio, Google Sheet, hệ thống OPPO…) để mở nhanh từ một nơi.</div>
   <div class="tgrid">${LINKS.map((l,i)=>`<div class="tc"><b>${esc(l.n)}</b><div style="font-size:10px;color:var(--mut);overflow-wrap:anywhere;margin:4px 0 10px">${esc(l.u)}</div><div class="row"><a class="btn s p" style="display:inline-flex;align-items:center;text-decoration:none" href="${/^https:\/\//.test(l.u)?esc(l.u):'#morong'}" target="_blank" rel="noopener">Mở dashboard ↗</a><button class="btn s d" data-dellink="${i}">Xóa</button></div></div>`).join('')}</div>
