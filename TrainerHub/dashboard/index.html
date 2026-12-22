@@ -191,6 +191,7 @@ dialog .in{padding:22px}
 .src{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
 .src.live{background:var(--soft);color:var(--g)}.src.demo{background:light-dark(#fdf0dc,#33270f);color:#b87410}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}nav{position:static;min-height:0;display:none}nav.open{display:flex}.menu-btn{display:inline-block}.kpio{grid-template-columns:minmax(0,1fr);justify-items:center}.kpio .lr{width:100%}.mini{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h2{font-size:24px}}
+body.trainer-mode nav a[data-p="caidat"],body.trainer-mode #lockBtn{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:12px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:10px;font-weight:700}.stack td:empty{display:none}}
 </style>
@@ -200,7 +201,7 @@ dialog .in{padding:22px}
 <header class="top">
   <button class="btn s menu-btn" id="menuBtn" aria-label="Mở menu">☰ Menu</button>
   <h1 id="pageTitle">Tổng quan</h1>
-  <div class="who"><div class="av">AD</div><div><b>Admin MB2</b><br><span class="tag">ADMIN</span></div></div>
+  <div class="who"><div class="av" id="whoAv">AD</div><div><b id="whoName">Admin MB2</b><br><span class="tag" id="whoTag">ADMIN</span></div></div>
   <select id="month" aria-label="Chọn tháng"></select>
   <a class="btn s" href="#taikhoan" style="display:inline-flex;align-items:center;text-decoration:none">Tài khoản của tôi</a><button class="btn s" id="logoutBtn">Đăng xuất</button>
 </header>
@@ -282,7 +283,7 @@ const isLocked=()=>store.get('lock',{})[S.month];
 const TITLES={home:'Tổng quan',hr:'Tổng quan HR',kpi:'Tiến độ KPI',data50:'DATA S.O',kenh:'Xây kênh',ocs:'Dự án OCS',caidat:'Cài đặt',data:'DATA',morong:'Mở rộng',taikhoan:'Tài khoản'};
 const HERO={home:['Tổng quan hoạt động','Miền Bắc 2 · Dữ liệu cập nhật theo tháng đang xem'],hr:['Tổng quan HR','Gắn kết · Phát triển'],kpi:['Tiến độ KPI','Gắn kết · Phát triển'],data50:['DATA S.O','Gắn kết · Phát triển'],kenh:['Xây kênh Trainer','TikTok của Trainer MB2 · Theo dõi bài đăng, follow, tương tác'],ocs:['Dự án OCS','Đo lường hiệu quả kênh TikTok nhân viên · MB2'],caidat:['Cài đặt','Gắn kết · Phát triển'],data:['Data','Gắn kết · Phát triển'],morong:['Mở rộng','Liên kết hệ thống dashboard khác'],taikhoan:['Account','Gắn kết · Phát triển']};
 function hero(p,extra=''){const[h,s]=HERO[p];return `<section class="hero"><span class="eb">OPPO TRAINER HUB · MIỀN BẮC 2</span><h2>${h}</h2><p>${s.replace('tháng đang xem','tháng '+S.month+'/2026 đang xem')}</p>${extra}<div class="bots" aria-hidden="true"><img src="img/linh-vat-1.jpg" alt=""><img src="img/linh-vat-2.jpg" alt=""></div></section>`}
-function areaOpts(v,all='Tất cả khu vực'){return `<option value="all">${all}</option>`+AREAS.map(a=>`<option ${a===v?'selected':''}>${esc(a)}</option>`).join('')}
+function areaOpts(v,all='Tất cả khu vực'){if(isTrainerMode()){const a=myAreaLabel();return `<option value="${esc(a)}" selected>${esc(a)}</option>`}return `<option value="all">${all}</option>`+AREAS.map(a=>`<option ${a===v?'selected':''}>${esc(a)}</option>`).join('')}
 function trainerOpts(v){return `<option value="all">Tất cả Trainer</option>`+TRAINERS.map(t=>`<option ${t.n===v?'selected':''}>${esc(t.n)}</option>`).join('')}
 
 function strip(){$('#stripTxt').innerHTML=`<b>Tháng ${S.month}/2026</b> — Chiến dịch: <b>${CAMPS.length}</b> · Trainer: <b>${TRAINERS.length}</b>${LIVE?' · <span style="color:var(--mut)">Cập nhật '+esc(lastSync())+'</span>':' · <span class="src demo">Bản mẫu</span>'}`;$('#lockBtn').textContent=isLocked()?'🔒 Đã chốt dữ liệu tháng này':'🔓 Chốt dữ liệu tháng này'}
@@ -414,7 +415,7 @@ function kcSnaps(){const rs=(LIVE?.kc||[]).filter(r=>r.period===kcPer());const d
 function kcRowsOf(rs,d){return rs.filter(r=>r.snap_date===d&&(S.hrArea==='all'||!S.hrArea||(r.area||'').includes(S.hrArea)))}
 function kcSection(){
   const{rs,ds}=kcSnaps(),cur=kcRowsOf(rs,ds[0]),prev=ds[1]?kcRowsOf(rs,ds[1]):[],pm=new Map(prev.map(r=>[r.username,r]));
-  const imp=`<button class="btn p" id="kcImp">⬆ Import KPI Coaching</button><input type="file" id="kcFile" accept=".xlsx,.xls" hidden>`;
+  const imp=isTrainerMode()?'':`<button class="btn p" id="kcImp">⬆ Import KPI Coaching</button><input type="file" id="kcFile" accept=".xlsx,.xls" hidden>`;
   const head=`<div class="row" style="align-items:flex-start"><div><h3>KPI Coaching theo Trainer — Tháng ${S.month}/2026</h3><div class="sub">Nguồn: app OPPO Training KPI — số <b>realtime</b> trên hệ thống, tự cập nhật hằng ngày. ${ds[0]?`Cập nhật: <b>${new Date(cur[0]?.imported_at||ds[0]).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</b>${ds[1]?` · so với ${ds[1].split('-').reverse().slice(0,2).join('/')}`:''}`:''}</div></div><span class="sp"></span>${cur.length?'<button class="btn" id="kcExp">⬇ Export Excel</button>':''}${imp}</div><div class="note" id="kcMsg" hidden></div>`;
   if(!cur.length)return `<section class="card">${head}<div class="note">Chưa có dữ liệu KPI Coaching tháng ${S.month}/2026. Bấm <b>Import KPI Coaching</b> và chọn file KPI_TRAINER_${kcPer()}.xlsx.</div></section>`;
   const sm=k=>cur.reduce((a,r)=>a+(+r[k]||0),0),pc=(a,b)=>b?Math.round(a/b*1000)/10:100;
@@ -1007,6 +1008,7 @@ function ocsSis(){
 }
 const OCS_TABS=[['tongquan','Tổng quan khu vực'],['tiendo','Tiến độ thực thi'],['hieuqua','Hiệu quả nội dung'],['nangluc','Năng lực PG'],['duan','Dự án 15–31/12'],['sis','Shop in shop'],['sellout','Sell-out Reno17']];
 function pOCS(){
+  if(isTrainerMode())return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu <b>OCS – ${esc(myAreaLabel())}</b> (khu vực của bạn), tự cập nhật hằng ngày.</div>`+ocsSummary()+ocsProgress();
   const tab=OCS_TABS.some(x=>x[0]===S.ocsTab)?S.ocsTab:'tongquan';
   const body=tab==='tongquan'?ocsTongQuan():tab==='tiendo'?ocsProgress():tab==='hieuqua'?ocsHieuQua():tab==='nangluc'?ocsNangLuc():tab==='sellout'?ocsSellout():tab==='duan'?ocsDuAn():ocsSis();
   return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu <b>OCS – MB2</b> tự cập nhật hằng ngày (không cần đăng nhập). Nguồn: hệ thống OCS đo lường kênh TikTok nhân viên. <a href="${OCS_EMBED}" target="_blank" rel="noopener">Mở trang khu vực OCS ↗</a></div>
@@ -1024,7 +1026,13 @@ function pAcc(){const r=rng(3);return hero('taikhoan')+`<div class="two"><sectio
 
 /* ---------- DỮ LIỆU THẬT (Supabase) ---------- */
 const SB_URL='https://vznmndhevporybwsgznn.supabase.co',SB_KEY='sb_publishable_ssAbKPQmXDrSzEnPV037dA__37a916S';
-let LIVE=null,sb=null;const MANUAL_CAMPS=CAMPS;
+let LIVE=null,sb=null,ME={role:'admin',area:null};const MANUAL_CAMPS=CAMPS;
+function normArea(s){return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/gi,'').toUpperCase()}
+function isTrainerMode(){return ME.role==='trainer'&&!!ME.area}
+function myAreaLabel(){if(!ME.area)return null;const n=normArea(ME.area);return AREAS.find(a=>normArea(a)===n)||ME.area}
+function scopeLive(){if(!isTrainerMode()||!LIVE)return;const n=normArea(ME.area);const keep=r=>{const a=r&&r.area;return a!=null&&a!==''&&normArea(a)===n};
+  ['pgs','kc','ocs','ocsp','trainers','area','staff'].forEach(k=>{if(Array.isArray(LIVE[k]))LIVE[k]=LIVE[k].filter(keep)});
+  if(Array.isArray(LIVE.hr))LIVE.hr=LIVE.hr.filter(r=>!r.area||normArea(r.area)===n);}
 const pad2=n=>String(n).padStart(2,'0'),fmtD=d=>d?d.split('-').reverse().join('/'):'—';
 function campNorm(c){if(!c.y)c.y=2026;if(!c.m)c.m=c.sd?+c.sd.slice(5,7):12;if(!c.sd&&c.s){c.sd=`${c.y}-${pad2(c.m)}-${pad2(c.s)}`;c.ed=`${c.y}-${pad2(c.m)}-${pad2(c.e||c.s)}`}delete c.s;delete c.e;return c}
 function campInMonth(c){const ms=`2026-${pad2(S.month)}`;if(!c.sd)return c.y===2026&&c.m===S.month;return c.sd<=ms+'-31'&&(c.ed||c.sd)>=ms+'-01'}
@@ -1045,11 +1053,12 @@ function applyLive(){
   CAMPS=[...monthCamps(),...lc];
 }
 async function fetchLive(){
+  try{const{data:{session}}=await sb.auth.getSession();const email=(session?.user?.email||'').toLowerCase();if(email){const ac=await sb.from('mb2_access').select('role,area,name').eq('email',email).maybeSingle();ME=(!ac.error&&ac.data&&ac.data.role==='trainer'&&ac.data.area)?{role:'trainer',area:ac.data.area,name:ac.data.name||email}:{role:'admin',area:null,name:(ac&&ac.data&&ac.data.name)||'Admin MB2'}}}catch(e){ME={role:'admin',area:null}}
   const qAll=async t=>{let out=[];for(let i=0;i<50000;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break}return out};
   const q=async(t,o)=>{let r=sb.from(t).select('*');if(o)r=r.order(o,{ascending:false});const{data,error}=await r.limit(5000);if(error)throw error;return data||[]};
   const [trainers,programs,area,staff,hr,tests,targets,logs]=await Promise.all([q('mb2_trainers'),q('mb2_media_programs','end_date'),q('mb2_media_area'),qAll('mb2_media_staff'),q('mb2_hr_monthly'),q('mb2_test_online'),q('mb2_kpi_target'),q('mb2_sync_log','ran_at')]);
   const [pr,mr,kc,oc,op,ot]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000),sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000),sb.from('mb2_ocs').select('*').limit(5000),sb.from('mb2_ocs_progress').select('*').limit(5000),sb.from('mb2_ocs_tabs').select('*').limit(5000)]);
-  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[]),ocs:oc.error?[]:(oc.data||[]),ocsp:op.error?[]:(op.data||[]),ocst:ot.error?[]:(ot.data||[])};applyLive();
+  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[]),ocs:oc.error?[]:(oc.data||[]),ocsp:op.error?[]:(op.data||[]),ocst:ot.error?[]:(ot.data||[])};scopeLive();applyLive();
   try{await mtLoad()}catch(e){MCFG_OK=false}
   if(MCFG_OK){const sc=MCFG.all?.camps;if(Array.isArray(sc)){MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...sc);store.set('camps',MANUAL_CAMPS)}else if(MANUAL_CAMPS.length)campSync(true);applyLive()}
 }
@@ -1084,6 +1093,7 @@ function pMediaLive(){
 function pTestLive(){const t=LIVE.tests;return `<section class="card"><h3>Học online theo chuyên đề ${badge(1,'ERP')}</h3><div class="sub">PGPB · cột Đạt = Tổng − Fail</div><div class="scroll"><table class="stack"><thead><tr><th>Chuyên đề</th><th>Tổng</th><th>Fail</th><th>Đạt</th></tr></thead><tbody>${t.map(x=>`<tr><td><b>${esc(x.topic)}</b></td><td class="n">${x.learn_total??'—'}</td><td class="n">${x.learn_fail??'—'}</td><td>${pbar((x.learn_total||0)-(x.learn_fail||0),x.learn_total||0)}</td></tr>`).join('')}</tbody></table></div></section>`}
 const ERP_BM=String.raw`javascript:(()=>{const T=[...document.querySelectorAll('table')],d=t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.trim().replace(/\s+/g,' '))),t0=T.find(t=>/^Khu v/.test(t.rows[0]?.cells[0]?.textContent.trim()||''));if(!t0){alert('Mở trang ERP Trainer leader details rồi bấm lại');return}const h=d(t0),mo=h[0].slice(1).map(x=>+x.replace(/\D/g,'')),y=new Date().getFullYear(),cm=String(new Date().getMonth()+1).padStart(2,'0'),out={hr:[],tests:[]};h.slice(2).forEach(r=>{const k=r[0]==='Tổng số'?'Tổng số PGPB':r[0];r.slice(1).forEach((v,i)=>{const n=parseInt(v);if(!isNaN(n))out.hr.push({month:y+'-'+String(mo[i]).padStart(2,'0'),area:'MB2',metric:k,value:n})})});const ns=[...document.querySelectorAll('*')].find(e=>/^\s*NHÂN SỰ\s*$/.test(e.textContent));if(ns){const L=ns.parentElement.innerText.split('\n').map(s=>s.trim()).filter(Boolean);for(let i=0;i<L.length-1;i++){if(/:$/.test(L[i])&&/^\d+$/.test(L[i+1])){const k=L[i].replace(/:$/,'');out.hr.push({month:y+'-'+cm,area:'MB2',metric:'Nhân sự: '+(k==='Total'?'Tổng nhân sự':k.charAt(0)+k.slice(1).toLowerCase()),value:+L[i+1]})}}}const tt=T.find(t=>/CHUYÊN ĐỀ/.test(t.rows[0]?.textContent||''));if(tt)d(tt).slice(3).forEach(r=>{if(r[0])out.tests.push({topic:r[0],learn_total:parseInt(r[1])||null,learn_fail:parseInt(r[2])||null,test_total:parseInt(r[4])||null,test_fail:parseInt(r[5])||null})});navigator.clipboard.writeText(JSON.stringify(out)).then(()=>alert('Đã sao chép '+out.hr.length+' chỉ số ERP. Mở Dashboard → DATA → dán vào ô Đồng bộ ERP'))})()`;
 function erpSection(){
+  if(isTrainerMode())return '';
   return `<section class="card"><h3>Đồng bộ ERP OPPO ${badge(1,'ERP')}</h3><div class="sub">ERP có mã CAPTCHA nên không tự đồng bộ được. Mỗi tuần làm 3 bước, khoảng 30 giây:</div>
   <ol style="margin:0 0 12px;padding-left:18px;line-height:2"><li>Lần đầu: kéo nút <a class="btn s p" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(ERP_BM)}">⇪ Lấy số liệu ERP</a> lên thanh dấu trang (bookmark) của Chrome.</li><li>Mở <a href="https://center.erp-portal.vn/bi/trainer-leader-details" target="_blank" rel="noopener">ERP → Trainer leader details</a>, bấm dấu trang vừa lưu.</li><li>Quay lại đây, dán vào ô dưới và bấm Lưu.</li></ol>
   <textarea id="erpJson" rows="4" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px monospace;background:var(--card);color:var(--ink)" placeholder='{"hr":[...],"tests":[...]}' aria-label="Dữ liệu ERP"></textarea>
@@ -1483,7 +1493,7 @@ $('#app').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
 $('#app').addEventListener('input',e=>{if(e.target.id==='mtQ'){S.mtQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#mtQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}});
 
 const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;if(S.kpiMain==='Truyền thông')return h0.split('<div class="note">Chiến dịch')[0].replace(/<div class="utabs">[\s\S]*?<\/div>\s*$/,'')+pMediaMonth();if(S.kpiSub==='Test Online')return h0.split('<div class="note">Chiến dịch')[0]+pTestLive();if(S.kpiMain==='Nội bộ'&&S.kpiSub==='PGs Dev')return h0.split('<div class="note">Chiến dịch')[0]+kcSection();return h0.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,ocs:pOCS,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
-function render(){const p=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';$('#app').innerHTML=PAGES[p]();$('#pageTitle').textContent=TITLES[p];document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));strip();$('#nav').classList.remove('open');if(p==='kenh')kenhMount()}
+function render(){if(isTrainerMode()){const a=myAreaLabel();S.area=a;S.hrArea=a;}document.body.classList.toggle('trainer-mode',isTrainerMode());try{const nm=ME.name||(isTrainerMode()?myAreaLabel():'Admin MB2');$('#whoName').textContent=nm;$('#whoTag').textContent=isTrainerMode()?('TRAINER · '+myAreaLabel()):'ADMIN';$('#whoAv').textContent=initials(nm)}catch(e){}let p=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';if(isTrainerMode()&&p==='caidat')p='home';$('#app').innerHTML=PAGES[p]();$('#pageTitle').textContent=TITLES[p];document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));strip();$('#nav').classList.remove('open');if(p==='kenh')kenhMount()}
 const toTSV=(h,rows)=>[h,...rows].map(r=>r.map(v=>String(v).replace(/\t|\n/g,' ')).join('\t')).join('\n');
 async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Trình duyệt chặn sao chép')}}
 function saveAll(){store.set('areas2',AREAS);store.set('trainers2',TRAINERS);store.set('camps',MANUAL_CAMPS);store.set('links',LINKS)}
