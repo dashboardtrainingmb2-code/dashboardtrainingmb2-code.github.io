@@ -1552,17 +1552,19 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.id==='resetBtn'){IMPORTED=null;try{['pgs','areas2','trainers2','camps','links'].forEach(k=>localStorage.removeItem('mb2_'+k))}catch(e){}AREAS=DEF_AREAS.slice();TRAINERS=DEF_TRAINERS.map(([n,a])=>({n,a:DEF_AREAS[a]}));MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...DEF_CAMPS.map(c=>({...c})));applyLive();LINKS=DEF_LINKS.slice();load();render();toast('Đã về dữ liệu mẫu')}
 });
 const AUTH_TYPE=(/type=(invite|recovery|signup|magiclink)/.exec(location.hash)||[])[1];
+function mustChange_(s){return !!(s&&s.user&&s.user.user_metadata&&s.user.user_metadata.must_change===true)}
+function showPwForm_(first){$('#loginForm').hidden=true;$('#pwForm').hidden=false;$('#login').hidden=false;try{$('#pwMsg').textContent=first?'Lần đầu đăng nhập — vui lòng đặt mật khẩu riêng để tiếp tục.':''}catch(e){}}
 async function boot(){
   if(!window.supabase){return}
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   const {data:{session}}=await sb.auth.getSession();
-  if(session&&AUTH_TYPE){history.replaceState(null,'',location.pathname);$('#loginForm').hidden=true;$('#pwForm').hidden=false;$('#login').hidden=false;return}
+  if(session&&(AUTH_TYPE||mustChange_(session))){history.replaceState(null,'',location.pathname);showPwForm_(mustChange_(session));return}
   if(session){try{await fetchLive()}catch(e){toast('Lỗi tải dữ liệu: '+e.message)}load();render();return}
   $('#login').hidden=false;
 }
-$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!sb){$('#lgMsg').textContent='Không tải được thư viện đăng nhập.';return}$('#lgMsg').textContent='Đang đăng nhập…';const{error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});if(error){$('#lgMsg').textContent='Sai email hoặc mật khẩu.';return}$('#lgPass').value='';$('#lgMsg').textContent='';$('#login').hidden=true;try{await fetchLive()}catch(err){toast('Lỗi tải dữ liệu: '+err.message)}load();render()});
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!sb){$('#lgMsg').textContent='Không tải được thư viện đăng nhập.';return}$('#lgMsg').textContent='Đang đăng nhập…';const{error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});if(error){$('#lgMsg').textContent='Sai email hoặc mật khẩu.';return}$('#lgPass').value='';$('#lgMsg').textContent='';{const{data:{session}}=await sb.auth.getSession();if(mustChange_(session)){showPwForm_(true);return}}$('#login').hidden=true;try{await fetchLive()}catch(err){toast('Lỗi tải dữ liệu: '+err.message)}load();render()});
 $('#forgotBtn').addEventListener('click',async()=>{const em=$('#lgEmail').value.trim();if(!em){$('#lgMsg').textContent='Nhập email trước, rồi bấm lại.';return}if(!sb)return;const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$('#lgMsg').textContent=error?'Không gửi được: '+error.message:'Đã gửi email đặt mật khẩu. Mở email và bấm vào link.'});
-$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('#pw1').value,b=$('#pw2').value;if(a!==b){$('#pwMsg').textContent='Hai mật khẩu không khớp.';return}$('#pwMsg').textContent='Đang lưu…';const{error}=await sb.auth.updateUser({password:a});if(error){$('#pwMsg').textContent='Lỗi: '+error.message;return}$('#pw1').value=$('#pw2').value='';$('#login').hidden=true;toast('Đã lưu mật khẩu');try{await fetchLive()}catch(err){toast('Lỗi tải dữ liệu: '+err.message)}load();render()});
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('#pw1').value,b=$('#pw2').value;if(a!==b){$('#pwMsg').textContent='Hai mật khẩu không khớp.';return}$('#pwMsg').textContent='Đang lưu…';const{error}=await sb.auth.updateUser({password:a,data:{must_change:false}});if(error){$('#pwMsg').textContent='Lỗi: '+error.message;return}$('#pw1').value=$('#pw2').value='';$('#login').hidden=true;toast('Đã lưu mật khẩu');try{await fetchLive()}catch(err){toast('Lỗi tải dữ liệu: '+err.message)}load();render()});
 $('#demoBtn').addEventListener('click',()=>{$('#login').hidden=true});
 $('#logoutBtn').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();location.reload()});
 load();render();boot();
