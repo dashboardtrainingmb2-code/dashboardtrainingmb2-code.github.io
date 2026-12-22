@@ -1030,9 +1030,10 @@ let LIVE=null,sb=null,ME={role:'admin',area:null};const MANUAL_CAMPS=CAMPS;
 function normArea(s){return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/gi,'').toUpperCase()}
 function isTrainerMode(){return ME.role==='trainer'&&!!ME.area}
 function myAreaLabel(){if(!ME.area)return null;const n=normArea(ME.area);return AREAS.find(a=>normArea(a)===n)||ME.area}
-function scopeLive(){if(!isTrainerMode()||!LIVE)return;const n=normArea(ME.area);const keep=r=>{const a=r&&r.area;return a!=null&&a!==''&&normArea(a)===n};
+function areaEq(a,n){if(a==null||a==='')return false;const x=normArea(a);return x===n||x.includes(n)||n.includes(x)}
+function scopeLive(){if(!isTrainerMode()||!LIVE)return;const n=normArea(ME.area);const keep=r=>areaEq(r&&r.area,n);
   ['pgs','kc','ocs','ocsp','trainers','area','staff'].forEach(k=>{if(Array.isArray(LIVE[k]))LIVE[k]=LIVE[k].filter(keep)});
-  if(Array.isArray(LIVE.hr))LIVE.hr=LIVE.hr.filter(r=>!r.area||normArea(r.area)===n);}
+  if(Array.isArray(LIVE.hr))LIVE.hr=LIVE.hr.filter(r=>!r.area||areaEq(r.area,n));}
 const pad2=n=>String(n).padStart(2,'0'),fmtD=d=>d?d.split('-').reverse().join('/'):'—';
 function campNorm(c){if(!c.y)c.y=2026;if(!c.m)c.m=c.sd?+c.sd.slice(5,7):12;if(!c.sd&&c.s){c.sd=`${c.y}-${pad2(c.m)}-${pad2(c.s)}`;c.ed=`${c.y}-${pad2(c.m)}-${pad2(c.e||c.s)}`}delete c.s;delete c.e;return c}
 function campInMonth(c){const ms=`2026-${pad2(S.month)}`;if(!c.sd)return c.y===2026&&c.m===S.month;return c.sd<=ms+'-31'&&(c.ed||c.sd)>=ms+'-01'}
