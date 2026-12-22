@@ -385,6 +385,28 @@ function pHR(){
 
 /* ---------- KPI ---------- */
 const UNIT={'Workshop':['Số buổi','Số học viên'],'FTF':['Số buổi','Số học viên'],'Workshop/Hub':['Số buổi','Số học viên'],'PGs Dev':['PGs Dev 0★/1★','Coaching PGs mới'],'Test Online':['PG hoàn thành','Điểm TB ≥ 8'],'Tư vấn AI & Check shop':['Tư vấn AI','Check shop'],'CVTV':['Khóa học hoàn thành','Điểm khảo sát'],'PGs 3★':['PG đạt 3★','Tham gia đánh giá'],'PGs Master':['PG Master','Tham gia'],'Challenge':['Video đăng','PG tham gia'],'TikTok':['Video đăng','Lượt xem (nghìn)']};
+function kpiReminder(){
+  const scope=isTrainerMode()?' · '+myAreaLabel():' · MB2';
+  if(S.kpiMain==='Nội bộ'&&S.kpiSub==='PGs Dev'){
+    const{rs,ds}=kcSnaps();const cur=kcRowsOf(rs,ds[0]);
+    if(!cur.length)return 'Chưa có dữ liệu KPI Coaching tháng '+S.month+'/2026.';
+    const low=[...cur].filter(r=>+r.avg_rate<100||(r.new_target&&r.new_actual<r.new_target)||(r.zero_target&&r.zero_actual<r.zero_target)).sort((a,b)=>(+a.avg_rate)-(+b.avg_rate));
+    const L=['📢 NHẮC TIẾN ĐỘ KPI COACHING'+scope+' · Tháng '+S.month+'/2026',''];
+    if(!low.length){L.push('✅ Tất cả trainer đã đạt KPI coaching.');return L.join('\n');}
+    L.push('Trainer cần đẩy (ưu tiên KPI TB thấp):','');
+    low.forEach((r,i)=>{const w=[];if(r.new_target&&r.new_actual<r.new_target)w.push('thiếu '+(r.new_target-r.new_actual)+' PG mới');if(r.zero_target&&r.zero_actual<r.zero_target)w.push('thiếu '+(r.zero_target-r.zero_actual)+' PG 0–1★');L.push((i+1)+'. '+String(r.trainer).toUpperCase()+' ('+(r.area||'')+'): KPI TB '+r.avg_rate+'%'+(w.length?' — '+w.join(', '):''));});
+    return L.join('\n');
+  }
+  const c=KPICATS[S.kpiMain].includes(S.kpiSub)?S.kpiSub:KPICATS[S.kpiMain][0],u=UNIT[c];
+  const rows=TRAINERS.map(t=>({...t,...KPI[t.n][c]}));
+  const pcx=(d,t)=>t?Math.round(d/t*100):100;
+  const low=rows.map(x=>({n:x.n,a:x.a,d:x.d,t:x.t,d2:x.d2,t2:x.t2,p1:pcx(x.d,x.t),p2:pcx(x.d2,x.t2)})).filter(x=>x.p1<100||x.p2<100).sort((A,B)=>(A.p1+A.p2)-(B.p1+B.p2));
+  const L=['📢 NHẮC TIẾN ĐỘ KPI · '+c+scope+' · Tháng '+S.month+'/2026',''];
+  if(!low.length){L.push('✅ Tất cả trainer đã đạt chỉ tiêu '+c+'.');return L.join('\n');}
+  L.push('Các trainer cần đẩy '+c+':','');
+  low.forEach((x,i)=>L.push((i+1)+'. '+String(x.n).toUpperCase()+' ('+x.a+'): '+u[0]+' '+x.d+'/'+x.t+' ('+x.p1+'%) · '+u[1]+' '+x.d2+'/'+x.t2+' ('+x.p2+'%)'));
+  return L.join('\n');
+}
 function pKPI(){
   const cats=KPICATS[S.kpiMain];if(!cats.includes(S.kpiSub))S.kpiSub=cats[0];
   const c=S.kpiSub,[u1,u2]=UNIT[c];
@@ -396,7 +418,7 @@ function pKPI(){
     tbl=`<thead><tr><th>Khu vực</th><th>${u1}</th><th>${u2}</th></tr></thead><tbody>${ag.map(x=>`<tr><td><b>${esc(x.a)}</b></td><td>${pbar(x.d,x.t)}</td><td>${pbar(x.d2,x.t2)}</td></tr>`).join('')}</tbody>`}
   else tbl=`<thead><tr><th>Trainer</th><th>Khu vực</th><th>${u1}</th><th>${u2}</th></tr></thead><tbody>${rows.sort((a,b)=>b.d/b.t-a.d/a.t).map(x=>`<tr><td><b>${esc(x.n.toUpperCase())}</b></td><td style="color:var(--mut)">${esc(x.a)}</td><td>${pbar(x.d,x.t)}</td><td>${pbar(x.d2,x.t2)}</td></tr>`).join('')}</tbody>`;
   const p1=Math.round(sum('d')/sum('t')*1000)/10,p2=Math.round(sum('d2')/sum('t2')*1000)/10;
-  return hero('kpi')+`<div class="head"><div><h3 style="font-size:20px;color:var(--g)">Tiến độ KPI</h3><div class="sub">Xem tiến độ theo từng Trainer và khu vực, theo tháng đang chọn ở góc trên</div></div><span class="sp"></span><button class="btn" id="cpKPI">⬇ Xuất Excel tiến độ</button></div>
+  return hero('kpi')+`<div class="head"><div><h3 style="font-size:20px;color:var(--g)">Tiến độ KPI</h3><div class="sub">Xem tiến độ theo từng Trainer và khu vực, theo tháng đang chọn ở góc trên</div></div><span class="sp"></span><button class="btn" id="cpKPIr">📋 Copy nhắc tiến độ</button><button class="btn" id="cpKPI">⬇ Xuất Excel tiến độ</button></div>
   <div class="note">Đang xem tiến độ: <b>Tháng ${S.month}/2026</b></div>
   <div class="tabs">${Object.keys(KPICATS).map(m=>`<button class="tab ${S.kpiMain===m?'on':''}" data-km="${m}">${m}</button>`).join('')}</div>
   <div class="utabs">${cats.map(x=>`<button class="utab ${S.kpiSub===x?'on':''}" data-ks="${esc(x)}">${esc(x)}</button>`).join('')}</div>
@@ -943,7 +965,7 @@ function ocsProgress(){
   return `<section class="card"><div class="head"><div><h3>Tiến độ thực thi · Khu vực cần đẩy</h3><div class="sub">Tháng ${S.month}/2026 · "Cần xử lý" = PG chưa đạt chuẩn kênh, cần kèm</div></div><span class="sp"></span><button class="btn" id="cpOCS">📋 Copy lời nhắc khu vực chậm</button></div>
   <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Tổng PG</th><th>Đang tốt</th><th>Tiến độ</th><th>Cần xử lý</th><th>Đào tạo ND</th><th>Nâng CL</th><th>Kích hoạt</th><th>Đôn đốc</th></tr></thead><tbody>${sorted.map(r=>`<tr><td><b>${esc(r.area)}</b></td><td class="n">${num(r.tong_nv)}</td><td class="n">${num(r.dang_tot)}</td><td class="n">${pct(r)}%</td><td class="n" style="color:#c0392b;font-weight:800">${num(r.can_xu_ly)}</td><td class="n">${num(r.dao_tao_nd)}</td><td class="n">${num(r.nang_chat_luong)}</td><td class="n">${num(r.kich_hoat)}</td><td class="n">${num(r.don_doc)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
-function ocsTabData(tab){if(!(LIVE&&LIVE.ocst&&LIVE.ocst.length))return null;const r=LIVE.ocst.find(x=>x.month===mkey()&&x.tab===tab);return r?r.data:null;}
+function ocsTabData(tab){if(!(LIVE&&LIVE.ocst&&LIVE.ocst.length))return null;const r=LIVE.ocst.find(x=>x.month===mkey()&&x.tab===tab);let d=r?r.data:null;if(d&&isTrainerMode()){const n=normArea(ME.area);const f=a=>Array.isArray(a)?a.filter(x=>areaEq(x&&(x.area!=null?x.area:x.nhan),n)):a;d=Object.assign({},d);if('areas'in d)d.areas=f(d.areas);if('phuAreas'in d)d.phuAreas=f(d.phuAreas);}return d;}
 const _oNum=n=>Number(n||0).toLocaleString('vi-VN');
 function ocsTile(l,v,sub){return `<div style="background:var(--soft2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0"><div style="font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;font-weight:700">${l}</div><div style="font-size:22px;color:var(--g);font-weight:800;margin-top:3px">${v}</div>${sub?`<div style="font-size:10px;color:var(--mut);margin-top:2px">${sub}</div>`:''}</div>`;}
 function ocsTiles(arr){return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0">${arr.map(a=>ocsTile(a[0],a[1],a[2])).join('')}</div>`;}
@@ -1008,7 +1030,6 @@ function ocsSis(){
 }
 const OCS_TABS=[['tongquan','Tổng quan khu vực'],['tiendo','Tiến độ thực thi'],['hieuqua','Hiệu quả nội dung'],['nangluc','Năng lực PG'],['duan','Dự án 15–31/12'],['sis','Shop in shop'],['sellout','Sell-out Reno17']];
 function pOCS(){
-  if(isTrainerMode())return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu <b>OCS – ${esc(myAreaLabel())}</b> (khu vực của bạn), tự cập nhật hằng ngày.</div>`+ocsSummary()+ocsProgress();
   const tab=OCS_TABS.some(x=>x[0]===S.ocsTab)?S.ocsTab:'tongquan';
   const body=tab==='tongquan'?ocsTongQuan():tab==='tiendo'?ocsProgress():tab==='hieuqua'?ocsHieuQua():tab==='nangluc'?ocsNangLuc():tab==='sellout'?ocsSellout():tab==='duan'?ocsDuAn():ocsSis();
   return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu <b>OCS – MB2</b> tự cập nhật hằng ngày (không cần đăng nhập). Nguồn: hệ thống OCS đo lường kênh TikTok nhân viên. <a href="${OCS_EMBED}" target="_blank" rel="noopener">Mở trang khu vực OCS ↗</a></div>
@@ -1548,6 +1569,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(d.dellink){LINKS.splice(+d.dellink,1);saveAll();render()}
   if(d.ocst){S.ocsTab=d.ocst;render();return}
   if(b.id==='cpOCS'){copy(ocsReminderText(),'Đã copy lời nhắc tiến độ các khu vực')}
+  if(b.id==='cpKPIr'){copy(kpiReminder(),'Đã copy lời nhắc tiến độ KPI')}
   if(b.id==='tplBtn')copy('Mã PG,Họ tên,Khu vực,Shop,Trainer,Sao,Thâm niên,Trạng thái\nPG00001,Nguyễn Thị Lan,HẢI PHÒNG,TGDĐ Lê Chân 1,Nguyễn Văn An,3,14,Đang làm','Đã sao chép file mẫu — dán vào Excel/Notepad, lưu .csv');
   if(b.id==='resetBtn'){IMPORTED=null;try{['pgs','areas2','trainers2','camps','links'].forEach(k=>localStorage.removeItem('mb2_'+k))}catch(e){}AREAS=DEF_AREAS.slice();TRAINERS=DEF_TRAINERS.map(([n,a])=>({n,a:DEF_AREAS[a]}));MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...DEF_CAMPS.map(c=>({...c})));applyLive();LINKS=DEF_LINKS.slice();load();render();toast('Đã về dữ liệu mẫu')}
 });
