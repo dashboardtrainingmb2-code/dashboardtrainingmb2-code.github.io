@@ -984,10 +984,29 @@ function ocsSellout(){
   ${(d.areas&&d.areas.length)?`<div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Người</th><th>Video</th><th>Lượt xem</th><th>Tương tác</th><th>Tương tác %</th></tr></thead><tbody>${d.areas.map(a=>`<tr><td><b>${esc(a.nhan)}</b></td><td class="n">${_oNum(a.nguoi)}</td><td class="n">${_oNum(a.video)}</td><td class="n">${_oNum(a.views)}</td><td class="n">${_oNum(a.tuongTac)}</td><td class="n">${Math.round((a.tuongTacPct||0)*100)/100}%</td></tr>`).join('')}</tbody></table></div>`:''}</section>`;
 }
 function ocsKhuVucOnly(label){return `<div class="note" style="margin-top:12px"><b>${esc(label)}</b> chỉ có trên <b>trang khu vực OCS</b> (cần đăng nhập tài khoản miền), chưa mở công khai nên chưa tự lấy được hằng ngày. Mở trực tiếp: <a href="${OCS_EMBED}" target="_blank" rel="noopener">Trang khu vực OCS ↗</a></div>`;}
+function ocsDuAn(){
+  const d=ocsTabData('duan');
+  if(!d||!d.areas||!d.areas.length)return ocsKhuVucOnly('Dự án 15–31/12');
+  const m=d.meta||{},t=m.target||{};
+  const dmy=s=>s?s.split('-').reverse().slice(0,2).join('/'):'';
+  const sumPg=d.areas.reduce((s,a)=>({acc:s.acc+(a.pg?.acc||0),target:s.target+(a.pg?.target||0),clip:s.clip+(a.pg?.clip||0),coClip:s.coClip+(a.pg?.coClip||0),view:s.view+(a.pg?.view||0),eng:s.eng+(a.pg?.eng||0)}),{acc:0,target:0,clip:0,coClip:0,view:0,eng:0});
+  return `<section class="card"><div class="head"><div><h3>${esc(m.ten||'Dự án 15–31/12')} · MB2</h3><div class="sub">${dmy(m.tu)}–${dmy(m.den)}/2026 · ${_oNum(m.soNgay)} ngày (đã qua ${_oNum(m.daQua)}) · chỉ tiêu ${_oNum(t.pg)} PG / ${_oNum(t.tr)} TR</div></div></div>
+  ${ocsTiles([['PG có clip',_oNum(sumPg.coClip)],['Tổng clip',_oNum(sumPg.clip)],['Lượt xem',_oNum(sumPg.view)],['Tương tác',_oNum(sumPg.eng)]])}
+  <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>PG có clip</th><th>Clip</th><th>Clip chuẩn</th><th>Lượt xem</th><th>Tương tác</th><th>Thích</th></tr></thead><tbody>${d.areas.map(a=>{const p=a.pg||{};return `<tr><td><b>${esc(a.area)}</b></td><td class="n">${_oNum(p.coClip)}</td><td class="n">${_oNum(p.clip)}</td><td class="n">${_oNum(p.clipTran)}</td><td class="n">${_oNum(p.view)}</td><td class="n">${_oNum(p.eng)}</td><td class="n">${_oNum(p.like)}</td></tr>`}).join('')}</tbody></table></div>
+  ${(m.tuyen&&m.tuyen.length)?`<div class="sub" style="margin:12px 0 4px">Các tuyến thời gian</div><div class="scroll"><table class="stack"><thead><tr><th>Tuyến</th><th>Từ</th><th>Đến</th><th>Số ngày</th></tr></thead><tbody>${m.tuyen.map(x=>`<tr><td><b>${esc(x.ten)}</b></td><td class="n">${dmy(x.tu)}</td><td class="n">${dmy(x.den)}</td><td class="n">${_oNum(x.soNgay)}</td></tr>`).join('')}</tbody></table></div>`:''}</section>`;
+}
+function ocsSis(){
+  const d=ocsTabData('sis');
+  if(!d||!d.totals)return ocsKhuVucOnly('Shop in shop');
+  const t=d.totals;
+  return `<section class="card"><div class="head"><div><h3>Shop in shop · MB2</h3><div class="sub">Tháng ${S.month}/2026 · ${_oNum(t.shops)} shop · ${_oNum(t.pg)} PG${d.nhom&&d.nhom.length?' · nhóm '+d.nhom.map(esc).join(', '):''}</div></div></div>
+  ${ocsTiles([['Shop',_oNum(t.shops)],['PG',_oNum(t.pg)],['Video',_oNum(t.v)],['Video OPPO',_oNum(t.oppo)],['Lượt xem',_oNum(t.views)],['PG đạt',_oNum(t.dat)]])}
+  <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Shop</th><th>PG</th><th>Video</th><th>Video OPPO</th><th>Lượt xem</th><th>Thích</th><th>PG đạt</th></tr></thead><tbody>${d.areas.map(a=>`<tr><td><b>${esc(a.area)}</b></td><td class="n">${_oNum(a.shops)}</td><td class="n">${_oNum(a.pg)}</td><td class="n">${_oNum(a.v)}</td><td class="n">${_oNum(a.oppo)}</td><td class="n">${_oNum(a.views)}</td><td class="n">${_oNum(a.like)}</td><td class="n">${_oNum(a.dat)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
 const OCS_TABS=[['tongquan','Tổng quan khu vực'],['tiendo','Tiến độ thực thi'],['hieuqua','Hiệu quả nội dung'],['nangluc','Năng lực PG'],['duan','Dự án 15–31/12'],['sis','Shop in shop'],['sellout','Sell-out Reno17']];
 function pOCS(){
   const tab=OCS_TABS.some(x=>x[0]===S.ocsTab)?S.ocsTab:'tongquan';
-  const body=tab==='tongquan'?ocsTongQuan():tab==='tiendo'?ocsProgress():tab==='hieuqua'?ocsHieuQua():tab==='nangluc'?ocsNangLuc():tab==='sellout'?ocsSellout():tab==='duan'?ocsKhuVucOnly('Dự án 15–31/12'):ocsKhuVucOnly('Shop in shop');
+  const body=tab==='tongquan'?ocsTongQuan():tab==='tiendo'?ocsProgress():tab==='hieuqua'?ocsHieuQua():tab==='nangluc'?ocsNangLuc():tab==='sellout'?ocsSellout():tab==='duan'?ocsDuAn():ocsSis();
   return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu <b>OCS – MB2</b> tự cập nhật hằng ngày (không cần đăng nhập). Nguồn: hệ thống OCS đo lường kênh TikTok nhân viên. <a href="${OCS_EMBED}" target="_blank" rel="noopener">Mở trang khu vực OCS ↗</a></div>
   <div class="tabs" style="margin-top:10px">${OCS_TABS.map(([v,l])=>`<button class="tab ${tab===v?'on':''}" data-ocst="${v}">${esc(l)}</button>`).join('')}</div>`+body;
 }
