@@ -1059,7 +1059,7 @@ function ocsSis(){
   ${ocsTiles([['Shop',_oNum(t.shops)],['PG',_oNum(t.pg)],['Video',_oNum(t.v)],['Video OPPO',_oNum(t.oppo)],['Lượt xem',_oNum(t.views)],['PG đạt',_oNum(t.dat)]])}
   <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Shop</th><th>PG</th><th>Video</th><th>Video OPPO</th><th>Lượt xem</th><th>Thích</th><th>PG đạt</th></tr></thead><tbody>${d.areas.map(a=>`<tr><td><b>${esc(a.area)}</b></td><td class="n">${_oNum(a.shops)}</td><td class="n">${_oNum(a.pg)}</td><td class="n">${_oNum(a.v)}</td><td class="n">${_oNum(a.oppo)}</td><td class="n">${_oNum(a.views)}</td><td class="n">${_oNum(a.like)}</td><td class="n">${_oNum(a.dat)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
-const OCS_TABS=[['tongquan','Tổng quan khu vực'],['tiendo','Tiến độ thực thi'],['hieuqua','Hiệu quả nội dung'],['nangluc','Năng lực PG'],['duan','Dự án 15–31/12'],['sis','Shop in shop'],['sellout','Sell-out Reno17']];
+const OCS_TABS=[['tongquan','Tổng quan khu vực'],['tiendo','Tiến độ thực thi'],['hieuqua','Hiệu quả nội dung'],['nangluc','Năng lực PG'],['duan','Dự án 15–31/12'],['sis','Shop in shop'],['sellout','Sell-out']];
 function pOCS(){
   const tab=OCS_TABS.some(x=>x[0]===S.ocsTab)?S.ocsTab:'tongquan';
   const body=tab==='tongquan'?ocsTongQuan():tab==='tiendo'?ocsProgress():tab==='hieuqua'?ocsHieuQua():tab==='nangluc'?ocsNangLuc():tab==='sellout'?ocsSellout():tab==='duan'?ocsDuAn():ocsSis();
