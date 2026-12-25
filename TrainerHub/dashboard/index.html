@@ -1288,14 +1288,19 @@ function pHR2(){
   const efSel=(p,f,arr,ph,need)=>`<select class="ei${need?' need':''}" data-ef="${f}" data-code="${esc(p.code)}">${eo(arr,p[f],ph)}</select>`;
   const efInp=(p,f,ph)=>`<input class="ei" data-ef="${f}" data-code="${esc(p.code)}" value="${esc(p[f]??'')}" placeholder="${ph}">`;
   const canEd=!isTrainerMode();
-  const cellTrainer=p=>{const ed=S.h2Edit===p.code,nt=noTrainer(p);return(canEd&&(ed||nt))?efSel(p,'trainer',TRAINERS.map(t=>t.n),'— Gán Trainer —',nt):esc(p.trainer);};
+  const canAssign=isTrainerMode();
+  const trOpts=(canAssign?TRAINERS.filter(t=>areaEq(t.a,normArea(ME.area))):TRAINERS).map(t=>t.n);
+  const cellTrainer=p=>{const ed=S.h2Edit===p.code,nt=noTrainer(p);
+    if(canEd)return(ed||nt)?efSel(p,'trainer',trOpts,'— Gán Trainer —',nt):esc(p.trainer);
+    if(canAssign)return efSel(p,'trainer',trOpts,'— Gán Trainer —',nt);
+    return esc(p.trainer);};
   const rowHTML=p=>{const ed=canEd&&S.h2Edit===p.code;return `<tr${ed?' class="ed"':''}><td>${esc(p.code)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.area)}</td><td>${ed?efInp(p,'shop','Shop'):esc(p.shop)}</td><td>${ed?efSel(p,'channel',CHANNELS,'— Kênh —'):esc(p.channel)}</td><td class="n">${ed?efSel(p,'shop_size',SIZES,'— Size —'):esc(p.shop_size)}</td><td class="n">${p.seniority??0} tháng</td><td>${starStr(p.stars)}</td><td>${cellTrainer(p)}</td><td>${ed?efInp(p,'sale','Sale'):esc(p.sale)}</td><td>${ed?`<select class="ei" data-ef="status" data-code="${esc(p.code)}">${['Đang làm','Nghỉ'].map(s=>`<option ${s===(p.status||'Đang làm')?'selected':''}>${s}</option>`).join('')}</select>`:`<span class="pill ${isOn(p)?'on-p':'off-p'}">${isOn(p)?'Đang làm':'Nghỉ'}</span>`}</td><td>${canEd?`<button class="btn s" data-h2edit="${esc(p.code)}">${ed?'✓ Xong':'Sửa'}</button>`:''}</td></tr>`;};
   const tbl=`<section class="card"><div class="row"><b>Tìm nhanh:</b><div class="tabs">${[['name','Theo Tên/Code'],['trainer','Theo Trainer'],['sale','Theo Sale']].map(([k,l])=>`<button class="tab ${S.h2Mode===k?'on':''}" data-h2mode="${k}">${l}</button>`).join('')}</div><input type="search" id="pgQ" placeholder="Nhập ${S.h2Mode==='trainer'?'tên Trainer':S.h2Mode==='sale'?'tên Sale':'tên hoặc Code'}…" value="${esc(S.pgQ)}" aria-label="Tìm nhanh">
     <b>Trạng thái:</b><select id="h2St"><option value="all">Tất cả</option><option value="on" ${S.h2St==='on'?'selected':''}>Đang làm</option><option value="off" ${S.h2St==='off'?'selected':''}>Nghỉ</option></select>
     <b>Sao:</b><select id="h2Star"><option value="all">Tất cả</option>${[0,1,2,3,4,5].map(s=>`<option value="${s}" ${String(s)===S.h2Star?'selected':''}>${s}★</option>`).join('')}</select>
     <b>Size shop:</b><select id="h2Size"><option value="all">Tất cả</option>${SIZES.map(s=>`<option ${s===S.h2Size?'selected':''}>${s}</option>`).join('')}</select>
     <label class="row" style="gap:6px;font-size:12px;${S.h2NoTr?'color:var(--red);font-weight:700':''}"><input type="checkbox" id="h2NoTr" ${S.h2NoTr?'checked':''}> Chưa gán Trainer <span class="pill ${noTrN?'off-p':'on-p'}">${noTrN}</span></label><span class="sp"></span><button class="btn" id="h2Exp">⬇ Export Excel</button></div>
-    <div class="sub" style="margin:12px 0 8px;color:var(--ink)"><b>Số lượng PGs: ${tl.length}</b> — Đang làm: <b style="color:var(--g)">${tl.filter(isOn).length}</b> — Nghỉ: <b style="color:var(--red)">${tl.filter(p=>!isOn(p)).length}</b>${canEd?' · <span style="color:var(--mut)">Bấm <b>Sửa</b> để chỉnh ngay trong cột (Shop, Kênh, Size, Trainer, Sale, Trạng thái) — tự lưu khi chọn. PG chưa gán Trainer có sẵn ô chọn ở cột Trainer.</span>':''}</div>
+    <div class="sub" style="margin:12px 0 8px;color:var(--ink)"><b>Số lượng PGs: ${tl.length}</b> — Đang làm: <b style="color:var(--g)">${tl.filter(isOn).length}</b> — Nghỉ: <b style="color:var(--red)">${tl.filter(p=>!isOn(p)).length}</b>${canEd?' · <span style="color:var(--mut)">Bấm <b>Sửa</b> để chỉnh ngay trong cột (Shop, Kênh, Size, Trainer, Sale, Trạng thái) — tự lưu khi chọn. PG chưa gán Trainer có sẵn ô chọn ở cột Trainer.</span>':(canAssign?' · <span style="color:var(--mut)">Ở <b>cột Trainer</b>, anh/chị chọn gán PG cho trainer trong khu vực — tự lưu ngay.</span>':'')}</div>
     ${tl.length?`<div class="scroll"><table class="stack h2t"><thead><tr>${COLS.map(([,l])=>`<th>${l.replace(' (tháng)','')}</th>`).join('')}<th></th></tr></thead><tbody>${tl.slice((S.pg-1)*per,S.pg*per).map(rowHTML).join('')}</tbody></table></div>
     <div class="pager">${[...new Set([1,S.pg-2,S.pg-1,S.pg,S.pg+1,S.pg+2,pages])].filter(i=>i>=1&&i<=pages).sort((a,b)=>a-b).map(i=>`<button class="${i===S.pg?'on':''}" data-pg="${i}" aria-label="Trang ${i}">${i}</button>`).join('')}</div>`:'<div class="note">Không có PG phù hợp bộ lọc.</div>'}</section>`;
   return hero('hr')+`<div class="head"><div><h3 style="font-size:20px;color:var(--g)">TỔNG QUAN HR</h3><div class="sub">Nhân sự, tỉ lệ on/off, so sánh các hãng — phân bổ theo Trainer và khu vực</div></div><span class="sp"></span><button class="btn p" id="h2Rep">⬇ Xuất báo cáo tháng</button></div>
@@ -1307,7 +1312,11 @@ async function h2Upsert(rows){
 const h2Row=p=>COLS.map(([k])=>p[k]??'');
 const H2LBL={shop:'Shop',channel:'Kênh',shop_size:'Size shop',trainer:'Trainer',sale:'Sale',status:'Trạng thái'};
 async function h2InlineSave(code,f,raw){const cur=pgList().find(p=>p.code===code);if(!cur)return;const val=raw&&String(raw).trim()?raw:(f==='status'?'Đang làm':null);if((cur[f]??null)===(val??null)){render();return}
-  try{await h2Upsert([{code,[f]:val}]);toast(`Đã lưu ${H2LBL[f]||f} · ${cur.name||code}`);render();}catch(er){toast('Không lưu được: '+(er.message||er));render();}}
+  try{
+    if(LIVE){const{error}=await sb.from('mb2_pg_staff').update({[f]:val,updated_at:new Date().toISOString()}).eq('code',code);if(error)throw error;cur[f]=val;}
+    else{await h2Upsert([{code,[f]:val}]);}
+    toast(`Đã lưu ${H2LBL[f]||f} · ${cur.name||code}`);render();
+  }catch(er){toast('Không lưu được: '+(er.message||er));render();}}
 $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.h2sub){S.h2Sub=d.h2sub;render()}
   if(d.h2mode){S.h2Mode=d.h2mode;S.pg=1;render()}
