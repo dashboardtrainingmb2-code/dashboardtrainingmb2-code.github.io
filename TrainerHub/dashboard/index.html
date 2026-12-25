@@ -1158,7 +1158,8 @@ function erpSection(){
 /* ---------- TỔNG QUAN HR v2 (danh sách nhân sự nội bộ) ---------- */
 const CHANNELS=['TGDĐ','ĐMX','FPT','CellphoneS','Viettel Store','Hoàng Hà','Đại lý'],SIZES=['S','A','B','C','D'];
 const H2BY={area:'Khu vực',trainer:'Trainer',sale:'Sale',channel:'Kênh',shop_size:'Size shop'};
-Object.assign(S,{h2Sub:'pb',h2By:'area',h2Sale:'all',h2Mode:'name',h2St:'all',h2Star:'all',h2Size:'all',h2Edit:null});
+Object.assign(S,{h2Sub:'pb',h2By:'area',h2Sale:'all',h2Mode:'name',h2St:'all',h2Star:'all',h2Size:'all',h2Edit:null,h2NoTr:false});
+const noTrainer=p=>!String(p.trainer||'').trim();
 let PG2=null;
 function pgList(){
   if(LIVE)return LIVE.pgs||[];
@@ -1225,6 +1226,7 @@ function pMarketLive(){
 function pHR2(){
   if(S.hrTab==='hang'){if(!(LIVE&&mktHas()))return pHR();const tabs=`<div class="tabs"><button class="tab" data-hr="nb">Nhân sự nội bộ</button><button class="tab on" data-hr="hang">Nhân sự các hãng</button></div>`;return hero('hr')+`<div class="head"><div><h3 style="font-size:20px;color:var(--g)">TỔNG QUAN HR</h3><div class="sub">So sánh nhân sự các hãng trên thị trường — nguồn app Quản lý nhân sự</div></div></div>`+tabs+pMarketLive();}
   const all=pgList(),list=h2Filtered(),on=list.filter(isOn),off=list.length-on.length;
+  const noTrN=list.filter(noTrainer).length,noTrOn=on.filter(noTrainer).length;
   const sales=[...new Set(all.map(p=>p.sale).filter(Boolean))].sort();
   const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
   const filt=`<div class="card row" style="padding:10px 14px"><b>Xem theo:</b><select id="hArea" aria-label="Khu vực">${areaOpts(S.hrArea)}</select><select id="hTr" aria-label="Trainer">${trainerOpts(S.hrTrainer)}</select><select id="h2Sale" aria-label="Sale"><option value="all">Tất cả Sale</option>${sales.map(s=>`<option ${s===S.h2Sale?'selected':''}>${esc(s)}</option>`).join('')}</select>${badge(!!LIVE,'Supabase')}</div>`;
@@ -1232,7 +1234,7 @@ function pHR2(){
   let body='';
   if(S.h2Sub==='pb'){
     const g2=on.filter(p=>(p.stars||0)>=2).length;
-    body=`<div class="stats"><div class="st"><div class="h">TỔNG PGs ĐANG LÀM (TOÀN MIỀN BẮC 2)</div><div class="v" style="color:var(--g)">${on.length}</div><div class="h">Tổng đã import: ${all.length}</div></div><div class="st"><div class="h">SỐ KHU VỰC</div><div class="v">${new Set(on.map(p=>p.area).filter(Boolean)).size}</div><div class="h">Khu vực</div></div><div class="st"><div class="h">THÂM NIÊN TB</div><div class="v" style="color:var(--blu)">${avg(on.map(p=>p.seniority||0))}</div><div class="h">Tháng</div></div><div class="st"><div class="h">TỈ LỆ PGs ≥ 2 SAO</div><div class="v" style="color:var(--org)">${pct(g2,on.length)}%</div><div class="h">${g2}/${on.length}</div></div></div>
+    body=`<div class="stats"><div class="st"><div class="h">TỔNG PGs ĐANG LÀM (TOÀN MIỀN BẮC 2)</div><div class="v" style="color:var(--g)">${on.length}</div><div class="h">Tổng đã import: ${all.length}</div></div><div class="st"><div class="h">SỐ KHU VỰC</div><div class="v">${new Set(on.map(p=>p.area).filter(Boolean)).size}</div><div class="h">Khu vực</div></div><div class="st"><div class="h">THÂM NIÊN TB</div><div class="v" style="color:var(--blu)">${avg(on.map(p=>p.seniority||0))}</div><div class="h">Tháng</div></div><div class="st"><div class="h">TỈ LỆ PGs ≥ 2 SAO</div><div class="v" style="color:var(--org)">${pct(g2,on.length)}%</div><div class="h">${g2}/${on.length}</div></div><div class="st"><div class="h">CHƯA GÁN TRAINER</div><div class="v" style="color:${noTrN?'var(--red)':'var(--g)'}">${noTrN}</div><div class="h">${noTrOn} đang làm · lọc ở bảng dưới</div></div></div>
     <section class="card"><div class="head"><div><h3>Phân bổ số lượng PGs theo ${H2BY[S.h2By]}</h3><div class="sub" style="color:var(--g);font-weight:700">Tổng PGs đang làm — Miền Bắc 2: ${on.length}</div></div><span class="sp"></span><select id="h2By" aria-label="Phân bổ theo">${Object.entries(H2BY).map(([k,l])=>`<option value="${k}" ${k===S.h2By?'selected':''}>Phân bổ theo ${l}</option>`).join('')}</select></div>${on.length?vbars(groupCount(on,S.h2By)):'<div class="note">Chưa có PG nào — import danh sách ở bên dưới.</div>'}</section>`;
   }else if(S.h2Sub==='onoff'){
     const months=[8,9,10,11,12],r=rng(71);
@@ -1276,12 +1278,13 @@ function pHR2(){
       <label>Trạng thái<select id="f_status">${['Đang làm','Nghỉ'].map(s=>`<option ${s===(ed?.status||'Đang làm')?'selected':''}>${s}</option>`).join('')}</select></label>
     </div><div class="row" style="margin-top:12px"><button class="btn p" id="h2Save">${ed?'Lưu thay đổi':'Thêm nhân sự'}</button>${ed?'<button class="btn" id="h2Cancel">Hủy</button>':''}</div></section>`;
   // table
-  const q=norm(S.pgQ);const tl=list.filter(p=>(S.h2St==='all'||(S.h2St==='on'?isOn(p):!isOn(p)))&&(S.h2Star==='all'||String(p.stars||0)===S.h2Star)&&(S.h2Size==='all'||p.shop_size===S.h2Size)&&(!q||norm(S.h2Mode==='trainer'?p.trainer:S.h2Mode==='sale'?p.sale:p.name+' '+p.code).includes(q)));
+  const q=norm(S.pgQ);const tl=list.filter(p=>(S.h2St==='all'||(S.h2St==='on'?isOn(p):!isOn(p)))&&(S.h2Star==='all'||String(p.stars||0)===S.h2Star)&&(S.h2Size==='all'||p.shop_size===S.h2Size)&&(!S.h2NoTr||noTrainer(p))&&(!q||norm(S.h2Mode==='trainer'?p.trainer:S.h2Mode==='sale'?p.sale:p.name+' '+p.code).includes(q)));
   const per=15,pages=Math.max(1,Math.ceil(tl.length/per));S.pg=Math.min(S.pg,pages);
   const tbl=`<section class="card"><div class="row"><b>Tìm nhanh:</b><div class="tabs">${[['name','Theo Tên/Code'],['trainer','Theo Trainer'],['sale','Theo Sale']].map(([k,l])=>`<button class="tab ${S.h2Mode===k?'on':''}" data-h2mode="${k}">${l}</button>`).join('')}</div><input type="search" id="pgQ" placeholder="Nhập ${S.h2Mode==='trainer'?'tên Trainer':S.h2Mode==='sale'?'tên Sale':'tên hoặc Code'}…" value="${esc(S.pgQ)}" aria-label="Tìm nhanh">
     <b>Trạng thái:</b><select id="h2St"><option value="all">Tất cả</option><option value="on" ${S.h2St==='on'?'selected':''}>Đang làm</option><option value="off" ${S.h2St==='off'?'selected':''}>Nghỉ</option></select>
     <b>Sao:</b><select id="h2Star"><option value="all">Tất cả</option>${[0,1,2,3,4,5].map(s=>`<option value="${s}" ${String(s)===S.h2Star?'selected':''}>${s}★</option>`).join('')}</select>
-    <b>Size shop:</b><select id="h2Size"><option value="all">Tất cả</option>${SIZES.map(s=>`<option ${s===S.h2Size?'selected':''}>${s}</option>`).join('')}</select><span class="sp"></span><button class="btn" id="h2Exp">⬇ Export Excel</button></div>
+    <b>Size shop:</b><select id="h2Size"><option value="all">Tất cả</option>${SIZES.map(s=>`<option ${s===S.h2Size?'selected':''}>${s}</option>`).join('')}</select>
+    <label class="row" style="gap:6px;font-size:12px;${S.h2NoTr?'color:var(--red);font-weight:700':''}"><input type="checkbox" id="h2NoTr" ${S.h2NoTr?'checked':''}> Chưa gán Trainer <span class="pill ${noTrN?'off-p':'on-p'}">${noTrN}</span></label><span class="sp"></span><button class="btn" id="h2Exp">⬇ Export Excel</button></div>
     <div class="sub" style="margin:12px 0 8px;color:var(--ink)"><b>Số lượng PGs: ${tl.length}</b> — Đang làm: <b style="color:var(--g)">${tl.filter(isOn).length}</b> — Nghỉ: <b style="color:var(--red)">${tl.filter(p=>!isOn(p)).length}</b></div>
     ${tl.length?`<div class="scroll"><table class="stack h2t"><thead><tr>${COLS.map(([,l])=>`<th>${l.replace(' (tháng)','')}</th>`).join('')}<th></th></tr></thead><tbody>${tl.slice((S.pg-1)*per,S.pg*per).map(p=>`<tr><td>${esc(p.code)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.area)}</td><td>${esc(p.shop)}</td><td>${esc(p.channel)}</td><td class="n">${esc(p.shop_size)}</td><td class="n">${p.seniority??0} tháng</td><td>${starStr(p.stars)}</td><td>${esc(p.trainer)}</td><td>${esc(p.sale)}</td><td><span class="pill ${isOn(p)?'on-p':'off-p'}">${isOn(p)?'Đang làm':'Nghỉ'}</span></td><td><button class="btn s" data-h2edit="${esc(p.code)}">Sửa</button></td></tr>`).join('')}</tbody></table></div>
     <div class="pager">${[...new Set([1,S.pg-2,S.pg-1,S.pg,S.pg+1,S.pg+2,pages])].filter(i=>i>=1&&i<=pages).sort((a,b)=>a-b).map(i=>`<button class="${i===S.pg?'on':''}" data-pg="${i}" aria-label="Trang ${i}">${i}</button>`).join('')}</div>`:'<div class="note">Không có PG phù hợp bộ lọc.</div>'}</section>`;
@@ -1313,7 +1316,7 @@ $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');
     toast('Đã xuất file Excel')}catch(er){toast(er.message)}}
 });
 $('#app').addEventListener('change',async e=>{const id=e.target.id,v=e.target.value;
-  if(id==='h2Sale'){S.h2Sale=v;S.pg=1;render()}if(id==='h2By'){S.h2By=v;render()}if(id==='h2St'){S.h2St=v;S.pg=1;render()}if(id==='h2Star'){S.h2Star=v;S.pg=1;render()}if(id==='h2Size'){S.h2Size=v;S.pg=1;render()}
+  if(id==='h2Sale'){S.h2Sale=v;S.pg=1;render()}if(id==='h2By'){S.h2By=v;render()}if(id==='h2St'){S.h2St=v;S.pg=1;render()}if(id==='h2Star'){S.h2Star=v;S.pg=1;render()}if(id==='h2Size'){S.h2Size=v;S.pg=1;render()}if(id==='h2NoTr'){S.h2NoTr=e.target.checked;S.pg=1;render()}
   if(id==='kcFile'){const f=e.target.files[0];if(!f)return;const msg=$('#kcMsg');msg.hidden=false;msg.textContent='Đang đọc file…';
     try{const X=await loadXLSX(),wb=X.read(await f.arrayBuffer(),{type:'array'});const{data:{session}}=await sb.auth.getSession();
       const rows=kcParse(X,wb,f.name,session?.user?.email||'');if(!rows.length)throw new Error('File không có dòng trainer nào');
