@@ -199,6 +199,7 @@ body.trainer-mode nav a[data-p="caidat"],body.trainer-mode #lockBtn{display:none
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:12px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:10px;font-weight:700}.stack td:empty{display:none}}
 .ldv{min-height:260px;display:grid;place-content:center;justify-items:center;text-align:center;gap:8px}.ldv p{margin:0;color:var(--mut)}.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--g);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.regs{font-size:11px;color:var(--mut);margin:-2px 0 10px 30px}
 /* F2F đối tác */
 #f2{--f2g:light-dark(#016C38,#2fa56a);display:grid;gap:14px}
 #f2 small{color:var(--mut);font-size:11px}#f2 svg text{font-size:10px;fill:var(--mut)}
@@ -323,17 +324,17 @@ function strip(){if(LOADING){$('#stripTxt').textContent=LOADERR?'Chưa tải đ�
 
 /* ---------- HOME ---------- */
 function pHome(){
-  const tr=TRAINERS.filter(t=>S.area==='all'||t.a===S.area).map(t=>({...t,k:tKPI(t.n)}));
-  if(S.sort==='kpi')tr.sort((a,b)=>b.k-a.k);else tr.sort((a,b)=>a.n.localeCompare(b.n,'vi'));
+  const tr=TRAINERS.filter(t=>S.area==='all'||t.a===S.area).map(t=>{const h=LIVE?hScore('all',t.n):null;return{...t,h,k:h?h.k:tKPI(t.n)}}),HS=LIVE?hScore(S.area):null;
+  if(S.sort==='kpi')tr.sort((a,b)=>(b.k??-1)-(a.k??-1));else tr.sort((a,b)=>a.n.localeCompare(b.n,'vi'));
   const realPG=!!(LIVE&&LIVE.pgs&&LIVE.pgs.length);
   const src=realPG?LIVE.pgs.map(p=>({area:p.area,star:p.stars||0,on:isOn(p),newm:false})):PGS;
   const pgs=src.filter(p=>S.area==='all'||p.area===S.area),on=pgs.filter(p=>p.on);
   const ge2=on.filter(p=>p.star>=2).length,pct2=on.length?Math.round(ge2/on.length*100):0;
   let offN=pgs.filter(p=>!p.on).length,newN=pgs.filter(p=>p.newm).length,onN=on.length;
   if(LIVE){const h=k=>hrv(k);if(!realPG&&h('Tổng số PGPB')!=null)onN=h('Tổng số PGPB');if(h('Tuyển thêm')!=null)newN=h('Tuyển thêm');if(h('Thôi việc')!=null)offN=h('Thôi việc')}
-  const FH=FTF_REAL?ftfHome(S.area):null,mau=LIVE?badge(0):'',gBadge=g=>!LIVE?'':g==='Đối tác'&&FH?badge(1,'FTF'):badge(0);
-  const kAll=avg(tr.map(t=>t.k)),gk=g=>g==='Đối tác'&&FH?FH.p:avg(tr.map(t=>grpKPI(t.n,g)).filter(v=>v!=null));
-  const regs=AREAS.map(a=>({a,k:avg(TRAINERS.filter(t=>t.a===a).map(t=>tKPI(t.n)))})).sort((a,b)=>b.k-a.k);
+  const FH=FTF_REAL?ftfHome(S.area):null;
+  const kAll=HS?Math.round((HS.k||0)*10)/10:avg(tr.map(t=>t.k)),gk=g=>avg(tr.map(t=>grpKPI(t.n,g)).filter(v=>v!=null));
+  const regs=AREAS.map(a=>{const h=LIVE?hScore(a):null;return{a,h,k:h?h.k:avg(TRAINERS.filter(t=>t.a===a).map(t=>tKPI(t.n)))}}).sort((a,b)=>(b.k??-1)-(a.k??-1));
   const low=tr.filter(t=>t.k<80).length;
   // timeline
   const D=daysIn(S.month),today=(S.month===now.getMonth()+1&&now.getFullYear()===2026)?now.getDate():S.month<12?D+1:0;
@@ -342,18 +343,18 @@ function pHome(){
   const running=CAMPS.filter(c=>c.s&&c.s<=today&&c.e>=today).length,soon=CAMPS.filter(c=>c.e&&c.e>=today&&c.e-today<=3).length,nos=CAMPS.filter(c=>!c.s).length;
   const tcol={'Nội bộ':['#d7efe1','#016C38'],'Đối tác':['#dbe6fb','#2f6fd6'],'Truyền thông':['#e7e0fb','#7b5cd6']};
   const r=rng(S.month*3);
-  const rows=camps.map(c=>{const[bg,fg]=tcol[c.t];const rp=Math.round(r()*100),isF=!!FH&&c.t==='Đối tác'&&c.c==='FTF',p=c.s?(isF?FH.p:rp):null;
+  const rows=camps.map(c=>{const[bg,fg]=tcol[c.t];const rp=Math.round(r()*100),p=HS?hCamp(c,HS):c.s?rp:null;
     let stt=!c.s?'Chưa có lịch':c.e<today?'Đã qua lịch':c.s>today?'Chưa bắt đầu':c.e-today<=1?'Cận deadline':'Đang diễn ra';
     const sub=!c.s?'':c.e<today?'':c.s>today?`Sau ${c.s-today} ngày`:`Còn ${c.e-today} ngày`;
     const bar=c.s?`<div class="gb" style="left:${(c.s-1)/D*100}%;width:${Math.max(2.5,(c.e-c.s+1)/D*100)}%;${c.e-c.s<4?'font-size:0;':''}background:${bg};color:${fg};border:1px solid ${fg}44">${String(c.s).padStart(2,'0')}/${S.month} – ${String(c.e).padStart(2,'0')}/${S.month}</div>`:`<div style="text-align:center;color:var(--mut);font-size:10px;padding-top:14px">Chưa ghi thời gian trong tên chiến dịch</div>`;
-    return `<div class="gr"><div class="gname"><b>${esc(c.n)}</b><span class="tag" style="background:${bg};color:${fg}">${esc(c.t)}</span> <small style="color:var(--mut)">${esc(c.c)}</small></div><div style="font-size:10px">${c.s?`<span style="color:var(--mut)">${String(c.s).padStart(2,'0')}/${S.month}/2026</span><br><b>${String(c.e).padStart(2,'0')}/${S.month}/2026</b>`:'<span style="color:var(--mut)">Chưa có lịch</span>'}</div><div class="gst">${p!==null?`<b>${isF?f2N(p):p}%</b>${isF?badge(1,'FTF'):mau}`:'—'}<br><span class="tag" style="${stt==='Cận deadline'?'background:#fdf0dc;color:#b87410':''}">${stt}</span><br><small style="color:var(--mut)">${sub}</small></div><div class="track">${bar}${today&&today<=D?`<div class="today" style="left:${(today-.5)/D*100}%"></div>`:''}</div></div>`}).join('');
+    return `<div class="gr"><div class="gname"><b>${esc(c.n)}</b><span class="tag" style="background:${bg};color:${fg}">${esc(c.t)}</span> <small style="color:var(--mut)">${esc(c.c)}</small></div><div style="font-size:10px">${c.s?`<span style="color:var(--mut)">${String(c.s).padStart(2,'0')}/${S.month}/2026</span><br><b>${String(c.e).padStart(2,'0')}/${S.month}/2026</b>`:'<span style="color:var(--mut)">Chưa có lịch</span>'}</div><div class="gst">${p!==null?`<b>${HS?h1(p):p+'%'}</b>`:HS?'<small style="color:var(--mut)">Chưa có số</small>':'—'}<br><span class="tag" style="${stt==='Cận deadline'?'background:#fdf0dc;color:#b87410':''}">${stt}</span><br><small style="color:var(--mut)">${sub}</small></div><div class="track">${bar}${today&&today<=D?`<div class="today" style="left:${(today-.5)/D*100}%"></div>`:''}</div></div>`}).join('');
   const dayHd=`<div class="days" style="grid-template-columns:repeat(${D},1fr);position:relative">${Array.from({length:D},(_,i)=>`<span style="${i+1===today?'color:var(--org);font-weight:800':''}">${i+1}</span>`).join('')}</div>`;
   return hero('home',`<div class="ctl"><select id="fArea" aria-label="Khu vực">${areaOpts(S.area)}</select><select id="fSort" aria-label="Sắp xếp"><option value="kpi" ${S.sort==='kpi'?'selected':''}>Sắp xếp: Tổng tiến độ</option><option value="name" ${S.sort==='name'?'selected':''}>Sắp xếp: Tên A–Z</option></select><button class="btn" id="refresh">↻ Làm mới</button></div>`)+`
   <section class="card"><div class="head"><div><h3>Timeline chiến dịch tháng ${LIVE&&LIVE.programs.length?badge(1,"otraining"):""}</h3><div class="sub">Tháng ${S.month}/2026 · ${CAMPS.length} chiến dịch</div></div><span class="sp"></span><span class="chip" style="background:#fdf0dc;border-color:#f1c77f;color:#b87410">● Nhắc deadline: ${soon}</span></div>
   <div class="mini"><div><b>${CAMPS.length}</b><span>Chiến dịch</span></div><div><b>${running}</b><span>Đang diễn ra</span></div><div><b style="color:var(--org)">${soon}</b><span>Đến hạn ≤ 3 ngày</span></div><div><b>${nos}</b><span>Chưa rõ lịch</span></div></div>
   <div class="chips">${[['all','Tất cả',CAMPS.length],['Nội bộ','Nội bộ',cnt('Nội bộ')],['Đối tác','Đối tác',cnt('Đối tác')],['Truyền thông','Truyền thông',cnt('Truyền thông')]].map(([v,l,n])=>`<button class="chip ${S.camType===v?'on':''}" data-cam="${v}">${l} ${n}</button>`).join('')}<span style="margin-left:auto;font-size:10px;color:var(--mut);align-self:center">${today&&today<=D?'● Hôm nay '+today+'/'+S.month+'/2026':''}</span></div>
   <div class="scroll"><div class="gantt"><div class="gr hd"><div>Chiến dịch / Hạng mục</div><div>Bắt đầu → Deadline</div><div>Theo lịch</div><div>${dayHd}</div></div>${rows}</div></div>
-  <div class="sub" style="margin-top:10px">Tiến độ = trung bình tiến độ các Trainer theo hạng mục của chiến dịch. Thêm/sửa chiến dịch ở Cài đặt → Chiến dịch.</div></section>
+  <div class="sub" style="margin-top:10px">${HS?'Tiến độ lấy từ số thật: KPI Coaching, FTF và clip đúng trên otraining. Chiến dịch chưa nối được dữ liệu ghi "Chưa có số".':'Tiến độ = trung bình tiến độ các Trainer theo hạng mục của chiến dịch.'} Thêm/sửa chiến dịch ở Cài đặt → Chiến dịch.</div></section>
   <div class="bn" style="background:linear-gradient(90deg,var(--soft),light-dark(#dff1e7,#183a29));--c:#bfe3cd"><h3>Olie đồng hành cùng Trainer</h3><p>Quản lý hiệu suất và phát triển đội ngũ mỗi ngày.</p></div>
   <div class="bn2"><div class="bn" style="background:light-dark(#efe9fb,#251f3a);--c:#d6cbf5"><h3>Chinh phục KPI</h3><p>Theo dõi mục tiêu và tiến độ.</p></div><div class="bn" style="background:light-dark(#fdeee6,#3a2418);--c:#f6c6ad"><h3>Cùng nhau bứt phá</h3><p>Gắn kết và lan tỏa năng lượng.</p></div></div>
   <div class="stats six">
@@ -361,28 +362,54 @@ function pHome(){
    <div class="st"><div class="ic">PG</div><div class="v" style="color:var(--blu)">${onN}</div><div class="l">PGs đang làm ${realPG?badge(1,"Sheet"):LIVE&&hrv("Tổng số PGPB")!=null?badge(1,"ERP"):""}</div><div class="h">${pct2}% từ 2★ trở lên</div></div>
    <div class="st"><div class="ic" style="color:var(--pur)">↗</div><div class="v" style="color:var(--pur)">${newN}</div><div class="l">PG On tháng này ${LIVE&&hrv("Tuyển thêm")!=null?badge(1,"ERP"):""}</div><div class="h">Tháng ${S.month}/2026</div></div>
    <div class="st"><div class="ic" style="color:var(--red)">↘</div><div class="v" style="color:var(--red)">${offN}</div><div class="l">PG Off tháng này ${LIVE&&hrv("Thôi việc")!=null?badge(1,"ERP"):""}</div><div class="h">Tháng ${S.month}/2026</div></div>
-   <div class="st"><div class="ic">🏆</div><div class="v" style="color:var(--org)">${kAll}%</div><div class="l">Hoàn thành KPI ${badge(0)}</div><div class="h">TB toàn bộ hạng mục</div></div>
+   <div class="st"><div class="ic">🏆</div><div class="v" style="color:var(--org)">${HS?h1(HS.k):kAll+"%"}</div><div class="l">Hoàn thành KPI ${HS?badge(1,'3 nguồn'):badge(0)}</div><div class="h">${HS?'TB Nội bộ, Đối tác, Truyền thông':'TB toàn bộ hạng mục'}</div></div>
    <div class="st"><div class="ic" style="color:var(--yel)">★</div><div class="v" style="color:var(--g)">${pct2}%</div><div class="l">PGs đạt ≥ 2★ ${realPG?badge(1,"Sheet"):badge(0)}</div><div class="h">${ge2}/${on.length} PG đang làm</div></div>
   </div>
-  <section class="card"><div class="eyebrow">PERFORMANCE OVERVIEW</div><h3>Tiến độ KPI tổng quan ${badge(0)}</h3><div class="sub">${FH?"Đối tác = độ phủ FTF (số thật). Các nhóm còn lại và % chung là số mẫu":"Trung bình tiến độ các hạng mục"}</div>
-   <div class="kpio"><div class="donut" style="background:conic-gradient(var(--org) ${kAll*3.6}deg,var(--soft2) 0)"><div><span><b>${kAll}%</b><small style="color:var(--mut)">Hoàn thành</small></span></div></div>
-   <div class="lr">${['Nội bộ','Đối tác','Truyền thông'].map(g=>{const v=gk(g);return `<div><div class="t"><span>${g}${gBadge(g)}</span><span style="color:${col(v)}">${f2N(v)}%${g==='Đối tác'&&FH?` <small style="color:var(--mut)">${f2N(FH.d)}/${f2N(FH.t)} shop</small>`:''}</span></div><div class="bar"><i style="width:${v}%;background:${col(v)}"></i></div></div>`}).join('')}</div></div>
+  <section class="card"><div class="eyebrow">PERFORMANCE OVERVIEW</div><h3>Tiến độ KPI tổng quan ${HS?'':badge(0)}</h3><div class="sub">${HS?`Nội bộ: KPI Coaching · Đối tác: điểm KPI FTF${FH?' theo '+esc(FH.ms):''} · Truyền thông: clip đúng / target tháng. % chung là trung bình 3 nhóm`:"Trung bình tiến độ các hạng mục"}</div>
+   <div class="kpio"><div class="donut" style="background:conic-gradient(var(--org) ${kAll*3.6}deg,var(--soft2) 0)"><div><span><b>${HS?h1(HS.k):kAll+'%'}</b><small style="color:var(--mut)">Hoàn thành</small></span></div></div>
+   <div class="lr">${HGRP.map(g=>{const v=HS?HS.g[g]:gk(g);return `<div><div class="t"><span>${g}${HS&&v!=null?badge(1,HSRC[g]):''}</span><span style="color:${v==null?'var(--mut)':col(v)}">${HS?h1(v):v+'%'}${HS?` <small style="color:var(--mut)">${hSub(g,HS)||'Chưa có số'}</small>`:''}</span></div>${hBar(v)}</div>`}).join('')}</div></div>
    <div class="row" style="margin-top:12px;font-size:10px;color:var(--mut)"><span>● Mục tiêu 100%</span><span class="sp"></span><span>Đang theo dõi ${tr.length} Trainer</span></div></section>
   <div class="two">
-  <section class="card"><div class="eyebrow">REGIONAL PERFORMANCE</div><h3>Hiệu suất theo khu vực ${mau}</h3><div class="sub">Xếp hạng theo KPI tổng hợp của Trainer</div>
-   ${regs.map((x,i)=>`<div class="reg"><small>${String(i+1).padStart(2,'0')}</small><span>${esc(x.a)}</span><div class="bar"><i style="width:${x.k}%;background:${col(x.k)}"></i></div><span style="color:${col(x.k)};text-align:right">${x.k}%</span></div>`).join('')}</section>
+  <section class="card"><div class="eyebrow">REGIONAL PERFORMANCE</div><h3>Hiệu suất theo khu vực</h3><div class="sub">${HS?'Trung bình Nội bộ, Đối tác, Truyền thông của từng khu vực':'Xếp hạng theo KPI tổng hợp của Trainer'}</div>
+   ${regs.map((x,i)=>`<div class="reg"><small>${String(i+1).padStart(2,'0')}</small><span>${esc(x.a)}</span><div class="bar"><i style="width:${x.k||0}%;background:${col(x.k||0)}"></i></div><span style="color:${col(x.k||0)};text-align:right">${x.h?h1(x.k):x.k+'%'}</span></div>${x.h?`<div class="regs">${HGRP.map(g=>`${g} <b>${h1(x.h.g[g])}</b>`).join(' · ')}</div>`:''}`).join('')}</section>
   <section class="card"><div class="eyebrow">ACTION CENTER</div><h3>Cần chú ý</h3><div class="sub">Các tín hiệu cần ưu tiên xử lý</div>
    <div class="alert"><i style="background:var(--red)"></i><div><b>${offN} PG Off trong tháng</b><small>Theo dõi biến động nhân sự và kế hoạch bù.</small></div></div>
-   <div class="alert"><i style="background:var(--org)"></i><div>${FH?(FH.miss?`<b>FTF: ${FH.miss} Trainer chưa đạt ${esc(FH.ms)}</b><small>Cần thêm ${f2N(FH.need)} shop. Xem Tiến độ KPI → Đối tác → FTF → Cần thúc đẩy.</small>`:`<b>FTF: tất cả Trainer đã đạt ${esc(FH.ms)}</b><small>Tiếp tục bám tiến độ về 100%.</small>`):`<b>${low} Trainer dưới 80% KPI ${mau}</b><small>Ưu tiên coaching và bám tiến độ.</small>`}</div></div>
+   <div class="alert"><i style="background:var(--org)"></i><div>${FH?(FH.miss?`<b>FTF: ${FH.miss} Trainer chưa đạt ${esc(FH.ms)}</b><small>Cần thêm ${f2N(FH.need)} shop. Xem Tiến độ KPI → Đối tác → FTF → Cần thúc đẩy.</small>`:`<b>FTF: tất cả Trainer đã đạt ${esc(FH.ms)}</b><small>Tiếp tục bám tiến độ về 100%.</small>`):`<b>${low} Trainer dưới 80% KPI</b><small>Ưu tiên coaching và bám tiến độ.</small>`}</div></div>
+   ${HS?(l=>l.length?`<div class="alert"><i style="background:var(--red)"></i><div><b>Truyền thông: ${l.length} Trainer dưới 50% target</b><small>${l.map(t=>esc(titleVN(t.n))+' '+h1(t.h.g['Truyền thông'])).join(', ')}</small></div></div>`:'')(tr.filter(t=>t.h.g['Truyền thông']!=null&&t.h.g['Truyền thông']<50).sort((a,b)=>a.h.g['Truyền thông']-b.h.g['Truyền thông'])):''}
    <div class="alert"><i style="background:var(--pur)"></i><div><b>PG ≥2★ đang ở ${pct2}%</b><small>Theo dõi chất lượng PGs và coaching.</small></div></div>
    <div class="alert"><i style="background:var(--blu)"></i><div><b>${soon} chiến dịch đến hạn ≤ 3 ngày</b><small>Nhắc trainer cập nhật số liệu trước deadline.</small></div></div></section>
   </div>
-  <section><h3 style="font-size:20px">Hiệu suất ${tr.length} Trainer</h3><div class="sub">So sánh nhanh tiến độ KPI theo phạm vi đang xem${FH?'. Đối tác = độ phủ FTF (số thật); Nội bộ, Truyền thông và % tổng vẫn là số mẫu':''}</div>
-  <div class="tgrid">${tr.map(t=>`<div class="tc"><div class="row"><div class="av">${esc(initials(t.n))}</div><div><b>${esc(t.n.toUpperCase())}</b><br><small style="color:var(--mut)">${esc(t.a)}</small></div><span class="pct" style="color:${col(t.k)}">${t.k}%</span></div>
-   ${['Nội bộ','Đối tác','Truyền thông'].map(g=>{const v=grpKPI(t.n,g);return `<div class="lbl"><span>${g}${g==='Đối tác'&&FH?badge(1,'FTF'):''}</span><span>${v==null?'—':v+'%'}</span></div><div class="bar"><i style="width:${v||0}%;background:${col(v||0)}"></i></div>`}).join('')}
+  <section><h3 style="font-size:20px">Hiệu suất ${tr.length} Trainer</h3><div class="sub">So sánh nhanh tiến độ KPI theo phạm vi đang xem${HS?'. % tổng = trung bình các nhóm có số':''}</div>
+  <div class="tgrid">${tr.map(t=>`<div class="tc"><div class="row"><div class="av">${esc(initials(t.n))}</div><div><b>${esc(t.n.toUpperCase())}</b><br><small style="color:var(--mut)">${esc(t.a)}</small></div><span class="pct" style="color:${t.k==null?'var(--mut)':col(t.k)}">${t.h?h1(t.k):t.k+'%'}</span></div>
+   ${HGRP.map(g=>{const v=t.h?t.h.g[g]:grpKPI(t.n,g);return `<div class="lbl"><span>${g}</span><span>${t.h?h1(v):v+'%'}</span></div>${hBar(v)}`}).join('')}
    <button class="btn s" style="width:100%;margin-top:12px" data-tr="${esc(t.n)}">Xem chi tiết</button></div>`).join('')}</div></section>`}
 
-function trainerDetail(n){const t=TRAINERS.find(x=>x.n===n),k=KPI[n],pgs=PGS.filter(p=>p.trainer===n&&p.on);
+/* ---------- ĐIỂM TỔNG HỢP (số thật) ----------
+   Nội bộ = KPI Coaching TB · Đối tác = điểm KPI FTF theo mốc kế tiếp · Truyền thông = clip đúng / target tháng (mỗi chương trình tối đa 100%).
+   % tổng = trung bình cộng các nhóm có số; nhóm chưa có số thì bỏ qua, không thay bằng số mẫu. */
+const HGRP=['Nội bộ','Đối tác','Truyền thông'],HSRC={'Nội bộ':'KPI Coaching','Đối tác':'FTF','Truyền thông':'otraining'};
+function f2Def(fn){const o=F2.ms;F2.ms='';try{return fn()}finally{F2.ms=o}}
+let HM={k:'',v:[]};
+function hMedia(){const k=mkey()+'|'+LIVE.logs.length+'|'+LIVE.pgs.length+'|'+LIVE.trainers.length+'|'+(MCFG[mkey()]?.cfgAt||'');if(HM.k!==k||HM.l!==LIVE)HM={k,l:LIVE,v:mtPrograms().map(mtCompute)};return HM.v}
+function hScore(area,tr){const inA=a=>area==='all'||areaEq(a,normArea(area)),isT=n=>!tr||norm(n)===norm(tr);
+  const{rs,ds}=kcSnaps(),kc=rs.filter(x=>x.snap_date===ds[0]&&inA(x.area)&&isT(x.trainer));
+  const nb=kc.length?kc.reduce((a,x)=>a+Math.min(100,+x.avg_rate||0),0)/kc.length:null;
+  const D=ftfData(),fr=D?D.rows.filter(x=>f2Mine(x)&&inA(x.area)&&isT(x.trainer)):[],fk=fr.length?f2Def(()=>f2KPI(D,fr)):null;
+  const md=hMedia().map(c=>{const l=tr?(c.cf.targetBy==='trainer'?c.T:[]).filter(x=>isT(x.n)):c.A.filter(x=>inA(x.a)),t=l.reduce((a,x)=>a+(x.t||0),0),ok=l.reduce((a,x)=>a+x.ok,0);return{c,t,ok}}).filter(x=>x.t>0),mt=md.reduce((a,x)=>a+x.t,0);
+  const g={'Nội bộ':nb,'Đối tác':fk?fk.k:null,'Truyền thông':mt?md.reduce((a,x)=>a+Math.min(x.ok,x.t),0)/mt*100:null},v=HGRP.map(x=>g[x]).filter(x=>x!=null);
+  return{g,k:v.length?v.reduce((a,x)=>a+x,0)/v.length:null,kc,fr,fk,md}}
+const h1=v=>v==null?'—':f2N(Math.round(v*10)/10)+'%',hBar=v=>`<div class="bar"><i style="width:${Math.min(100,v||0)}%;background:${col(v||0)}"></i></div>`;
+function hSub(g,x){return g==='Nội bộ'?(x.kc.length?`${x.kc.reduce((a,r)=>a+Math.min(+r.new_actual||0,+r.new_target||0)+Math.min(+r.zero_actual||0,+r.zero_target||0),0)}/${x.kc.reduce((a,r)=>a+(+r.new_target||0)+(+r.zero_target||0),0)} PG coaching`:''):g==='Đối tác'?(x.fr.length?`${f2N(x.fr.reduce((a,r)=>a+r.d,0))}/${f2N(x.fr.reduce((a,r)=>a+r.t,0))} shop F2F`:''):x.md.length?`${f2N(x.md.reduce((a,m)=>a+Math.min(m.ok,m.t),0))}/${f2N(x.md.reduce((a,m)=>a+m.t,0))} clip`:''}
+function hCamp(c,x){if(c.pk){const m=x.md.find(y=>pkey(y.c.p)===c.pk);return m?m.ok/m.t*100:null}if(c.t==='Đối tác'&&c.c==='FTF')return x.fr.length?f2P(x.fr.reduce((a,r)=>a+r.d,0),x.fr.reduce((a,r)=>a+r.t,0)):null;if(c.t==='Nội bộ'&&c.c==='PGs Dev')return x.g['Nội bộ'];return null}
+function hDetail(n){const t=TRAINERS.find(x=>x.n===n),x=hScore('all',n),R=[];
+  x.kc.forEach(k=>{if(+k.new_target)R.push(['Nội bộ','Coaching PG mới',pbar(+k.new_actual,+k.new_target)]);R.push(['Nội bộ','Coaching PG 0–1★',pbar(+k.zero_actual,+k.zero_target)])});
+  if(x.fk){const D=ftfData();f2Def(()=>f2Cells(D,x.fr)).filter(c=>c.t).forEach(c=>R.push(['Đối tác',`${c.ch} · ${c.m.name}`,pbar(c.a,c.t)+(c.need?`<small style="color:var(--red)">Cần thêm ${f2N(c.need)} ${c.m.unit} để đạt mốc</small>`:'')]))}
+  x.md.forEach(m=>R.push(['Truyền thông',m.c.p.program_name,pbar(m.ok,m.t)]));
+  $('#dlgIn').innerHTML=`<div class="row"><div class="av">${esc(initials(n))}</div><div><h3>${esc(n)}</h3><small style="color:var(--mut)">${esc(t.a)} · Tổng ${h1(x.k)}</small></div><span class="sp"></span><button class="btn s" id="dlgX">Đóng</button></div>
+  <div class="stats" style="margin-top:14px">${HGRP.map(g=>`<div class="st"><div class="h">${g.toUpperCase()}</div><div class="v" style="color:${x.g[g]==null?'var(--mut)':col(x.g[g])}">${h1(x.g[g])}</div><div class="h">${hSub(g,x)||'Chưa có số'}</div></div>`).join('')}</div>
+  <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Nhóm</th><th>Hạng mục</th><th>Đã làm / Target</th></tr></thead><tbody>${R.map(a=>`<tr><td>${a[0]}</td><td>${esc(a[1])}</td><td>${a[2]}</td></tr>`).join('')||'<tr><td colspan="3">Chưa có số liệu trong tháng này.</td></tr>'}</tbody></table></div>`;
+  $('#dlg').showModal();$('#dlgX').onclick=()=>$('#dlg').close()}
+function trainerDetail(n){if(LIVE)return hDetail(n);const t=TRAINERS.find(x=>x.n===n),k=KPI[n],pgs=PGS.filter(p=>p.trainer===n&&p.on);
   $('#dlgIn').innerHTML=`<div class="row"><div class="av">${esc(initials(n))}</div><div><h3>${esc(n)}</h3><small style="color:var(--mut)">${esc(t.a)} · ${pgs.length} PGs đang làm · KPI ${tKPI(n)}%</small></div><span class="sp"></span><button class="btn s" id="dlgX">Đóng</button></div>
   <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Nhóm</th><th>Hạng mục</th><th>Tiến độ</th></tr></thead><tbody>${Object.entries(KPICATS).map(([g,cs])=>cs.map(c=>`<tr><td>${g}</td><td>${esc(c)}${!LIVE?'':c==='FTF'&&FTF_REAL?badge(1,'FTF'):badge(0)}</td><td>${k[c].t?pbar(k[c].d,k[c].t):'—'}</td></tr>`).join('')).join('')}</tbody></table></div>`;
   $('#dlg').showModal();$('#dlgX').onclick=()=>$('#dlg').close()}
@@ -1228,7 +1255,7 @@ function applyLive(){mergeTrainers();
   if(LIVE.trainers.length){TRAINERS=LIVE.trainers.map(t=>({n:t.name,a:t.area}));AREAS=[...new Set(TRAINERS.map(t=>t.a))].sort()}
   const D=daysIn(S.month),m0=Date.UTC(2026,S.month-1,1)-7*36e5,m1=Date.UTC(2026,S.month,1)-7*36e5;
   const day=t=>new Date(t+7*36e5).getUTCDate();
-  const lc=LIVE.programs.filter(p=>p.start_date&&Date.parse(p.start_date)<m1&&Date.parse(p.end_date||p.start_date)>=m0).map(p=>{const a=Math.max(m0,Date.parse(p.start_date)),b=Math.min(m1-1,Date.parse(p.end_date||p.start_date));return{n:p.program_name,t:TYPE_MAP[p.campaign_type]||'Truyền thông',c:`${p.campaign_name} (${String(p.campaign_type).toUpperCase()})`,s:day(a),e:Math.min(D,day(b)),live:1}});
+  const lc=LIVE.programs.filter(p=>p.start_date&&Date.parse(p.start_date)<m1&&Date.parse(p.end_date||p.start_date)>=m0).map(p=>{const a=Math.max(m0,Date.parse(p.start_date)),b=Math.min(m1-1,Date.parse(p.end_date||p.start_date));return{pk:pkey(p),n:p.program_name,t:TYPE_MAP[p.campaign_type]||'Truyền thông',c:`${p.campaign_name} (${String(p.campaign_type).toUpperCase()})`,s:day(a),e:Math.min(D,day(b)),live:1}});
   CAMPS=[...monthCamps(),...lc];
 }
 async function fetchLive(){
@@ -1738,6 +1765,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 
   if(b.id==='cpPG'||b.id==='cpHR'){const l=PGS.filter(p=>(S.hrArea==='all'||p.area===S.hrArea)&&(S.hrTrainer==='all'||p.trainer===S.hrTrainer));copy(toTSV(['Mã PG','Họ tên','Khu vực','Shop','Trainer','Sao','Thâm niên','Trạng thái'],l.map(p=>[p.code,p.name,p.area,p.shop,p.trainer,p.star,p.mon,p.on?'Đang làm':'Off'])),`Đã sao chép ${l.length} dòng — dán vào Excel`)}
   if(b.id==='cpKPI'&&isFTF()){ftfExport();return}
+  if(b.id==='cpKPI'&&LIVE){copy(toTSV(['Trainer','Khu vực',...HGRP.map(g=>g+' (%)'),'Tổng (%)'],TRAINERS.map(t=>{const h=hScore('all',t.n),f=v=>v==null?'':Math.round(v*10)/10;return[t.n,t.a,...HGRP.map(g=>f(h.g[g])),f(h.k)]})),'Đã sao chép bảng tiến độ (số thật) — dán vào Excel');return}
   if(b.id==='cpKPI'){const cs=Object.values(KPICATS).flat();copy(toTSV(['Trainer','Khu vực',...cs.map(c=>c+' (%)'),'Tổng KPI (%)'],TRAINERS.map(t=>[t.n,t.a,...cs.map(c=>KPI[t.n][c].t?Math.round(KPI[t.n][c].d/KPI[t.n][c].t*100):''),tKPI(t.n)])),'Đã sao chép bảng tiến độ — dán vào Excel')}
   if(b.id==='upBtn'){if(isLocked()){toast('Tháng này đã chốt, mở khóa để sửa');return}const t=$('#upTr').value,k=KPI[t][S.kpiSub],v1=$('#upV1').value,v2=$('#upV2').value;if(v1!=='')k.d=Math.max(0,+v1);if(v2!=='')k.d2=Math.max(0,+v2);render();toast('Đã cập nhật tiến độ cho '+t)}
   if(b.id==='addArea'){const v=$('#newArea').value.trim().toUpperCase();if(v&&!AREAS.includes(v)){AREAS.push(v);saveAll();render()}}
