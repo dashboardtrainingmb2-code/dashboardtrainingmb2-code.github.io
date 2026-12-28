@@ -1210,10 +1210,16 @@ function ocsSis(){
   <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Shop</th><th>PG</th><th>Video</th><th>Video OPPO</th><th>Lượt xem</th><th>Thích</th><th>PG đạt</th></tr></thead><tbody>${d.areas.map(a=>`<tr><td><b>${esc(a.area)}</b></td><td class="n">${_oNum(a.shops)}</td><td class="n">${_oNum(a.pg)}</td><td class="n">${_oNum(a.v)}</td><td class="n">${_oNum(a.oppo)}</td><td class="n">${_oNum(a.views)}</td><td class="n">${_oNum(a.like)}</td><td class="n">${_oNum(a.dat)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 const OCS_TABS=[['tongquan','Tổng quan khu vực'],['tiendo','Tiến độ thực thi'],['hieuqua','Hiệu quả nội dung'],['nangluc','Năng lực PG'],['duan','Dự án 15–31/12'],['sis','Shop in shop'],['sellout','Sell-out']];
+/* Bản gốc: nhúng nguyên trang khu vực OCS, đăng nhập và phân quyền do hệ thống OCS quản lý */
+function ocsViewBar(v){return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><div class="tabs">${[['goc','Dashboard gốc'],['tomtat','Tóm tắt trên Hub']].map(([k,l])=>`<button class="tab ${v===k?'on':''}" data-ocsv="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div><span style="flex:1"></span><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${OCS_EMBED}" target="_blank" rel="noopener">Mở toàn màn hình ↗</a></div>`;}
+function ocsGoc(){return `<div class="note">Số liệu trực tiếp từ hệ thống OCS. Lần đầu mở, đăng nhập bằng <b>tài khoản khu vực hoặc tài khoản Miền</b> ngay trong khung. Chọn kỳ và khu vực ở góc phải trong khung (ô tháng của Hub không áp dụng ở đây).</div>
+  <section class="card" style="padding:0;overflow:hidden;margin-top:0"><iframe id="ocsFrame" src="${OCS_EMBED}" title="Dashboard gốc OCS – Trang khu vực" style="width:100%;height:calc(100vh - 40px);min-height:680px;border:0;display:block;background:#f3f4f6"></iframe></section>`;}
 function pOCS(){
+  const view=S.ocsView==='tomtat'?'tomtat':'goc';
+  if(view==='goc')return hero('ocs')+ocsViewBar(view)+ocsGoc();
   const tab=OCS_TABS.some(x=>x[0]===S.ocsTab)?S.ocsTab:'tongquan';
   const body=tab==='tongquan'?ocsTongQuan():tab==='tiendo'?ocsProgress():tab==='hieuqua'?ocsHieuQua():tab==='nangluc'?ocsNangLuc():tab==='sellout'?ocsSellout():tab==='duan'?ocsDuAn():ocsSis();
-  return hero('ocs')+`<div class="note" style="margin-top:12px">Số liệu <b>OCS – MB2</b> tự cập nhật hằng ngày (không cần đăng nhập). Nguồn: hệ thống OCS đo lường kênh TikTok nhân viên. <a href="${OCS_EMBED}" target="_blank" rel="noopener">Mở trang khu vực OCS ↗</a></div>
+  return hero('ocs')+ocsViewBar(view)+`<div class="note" style="margin-top:12px">Số liệu <b>OCS – MB2</b> tự cập nhật hằng ngày (không cần đăng nhập). Nguồn: hệ thống OCS đo lường kênh TikTok nhân viên. <a href="${OCS_EMBED}" target="_blank" rel="noopener">Mở trang khu vực OCS ↗</a></div>
   <div class="tabs" style="margin-top:10px">${OCS_TABS.map(([v,l])=>`<button class="tab ${tab===v?'on':''}" data-ocst="${v}">${esc(l)}</button>`).join('')}</div>`+body;
 }
 function pCoaching(){return hero('coaching')+`<div class="note" style="margin-top:12px">Hệ thống <b>Coaching · Target · KPI Trainer</b> (số liệu sống). Lần đầu mở cần <b>đăng nhập bằng tài khoản được cấp</b> ngay trong khung bên dưới. <a href="${COACH_URL}" target="_blank" rel="noopener">Mở ở tab mới ↗</a></div>`+embedFrame(COACH_URL,'OPPO Training KPI — Coaching');}
@@ -1781,6 +1787,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.id==='saveTg'){const cs=Object.values(KPICATS).flat();TRAINERS.forEach((t,ti)=>cs.forEach((c,ci)=>{const v=+$(`#tg_${ti}_${ci}`).value;if(v>0)KPI[t.n][c].t=v}));toast('Đã lưu target tháng '+S.month)}
   if(b.id==='addLink'){const n=$('#lN').value.trim(),u=$('#lU').value.trim();if(!n||!/^https:\/\//.test(u)){toast('Nhập tên và đường dẫn bắt đầu bằng https://');return}LINKS.push({n,u});saveAll();render()}
   if(d.dellink){LINKS.splice(+d.dellink,1);saveAll();render()}
+  if(d.ocsv){if(d.ocsv!==(S.ocsView||'goc')){S.ocsView=d.ocsv;render()}return}
   if(d.ocst){S.ocsTab=d.ocst;render();return}
   if(b.id==='cpOCS'){copy(ocsReminderText(),'Đã copy lời nhắc tiến độ các khu vực')}
   if(b.id==='cpKPIr'){copy(isFTF()?ftfReminder():kpiReminder(),'Đã copy lời nhắc tiến độ KPI')}
