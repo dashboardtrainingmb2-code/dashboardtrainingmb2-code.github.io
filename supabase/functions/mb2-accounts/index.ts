@@ -45,7 +45,9 @@ Deno.serve(async (req: Request) => {
     };
 
     // 1. Xác thực người gọi rồi kiểm tra quyền admin
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    // Token gửi trong body vì cổng "Verify JWT with legacy secret" không nhận token ES256
+    const body = await req.json().catch(() => ({}));
+    const token = String(body.token || "");
     if (!token) throw new Bad("Cần đăng nhập.", 401);
     const who = await db.auth.getUser(token);
     const me = (who.data?.user?.email || "").toLowerCase();
@@ -64,7 +66,6 @@ Deno.serve(async (req: Request) => {
       return out;
     };
 
-    const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
     const email = String(body.email || "").trim().toLowerCase();
 

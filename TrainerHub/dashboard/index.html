@@ -1354,7 +1354,7 @@ function pMore(){return hero('morong')+`<section class="card"><h3>Liên kết c�
 /* ---------- PHÂN QUYỀN: gọi Edge Function mb2-accounts, máy chủ tự kiểm tra quyền admin ---------- */
 const ACC={rows:null,err:'',busy:false,me:''},ROLE_N={admin:'Admin',trainer:'Trainer',viewer:'Viewer'},ACC_AREAS=['HA NOI','QUANG NINH','THANH HOA','VINH'];
 async function accCall(action,x={}){const{data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Phiên đăng nhập hết hạn, đăng nhập lại.');
-  const res=await fetch(SB_URL+'/functions/v1/mb2-accounts',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...x})});
+  const res=await fetch(SB_URL+'/functions/v1/mb2-accounts',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({...x,action,token:session.access_token})});
   const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||j.message||'Máy chủ báo lỗi '+res.status);return j}
 async function accLoad(){if(ACC.busy)return;ACC.busy=true;ACC.err='';try{const j=await accCall('list');ACC.rows=j.users;ACC.me=j.me}catch(e){ACC.err=e.message||'Lỗi mạng'}ACC.busy=false;if(location.hash==='#taikhoan')render()}
 function accRows(){const l=(ACC.rows||[]).map(u=>({...u,name:u.name||(u.email===ACC.me?ME.name:'')||u.email})),has=new Set(l.map(u=>norm(u.name)));
