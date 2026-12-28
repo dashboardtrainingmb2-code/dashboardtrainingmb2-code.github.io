@@ -45,6 +45,28 @@ nav a svg{width:16px;height:16px;flex:none}
 nav .me{margin-top:0;display:flex;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
 nav .me small{display:block;color:var(--mut);font-size:9px}
 main{display:grid;gap:14px}
+/* OCS trang khu vực */
+.ox{display:grid;gap:14px;min-width:0}.ox>*{min-width:0}
+.ox-h{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#1b2d44,#24415f);color:#fff;border-radius:14px;padding:24px 26px}
+.ox-h small{font-size:10px;letter-spacing:.12em;font-weight:700;opacity:.75}.ox-h h2{font-size:25px;margin-top:6px;font-weight:800}
+.ox-h .r{text-align:right;font-size:12px;display:grid;gap:4px;align-content:start}.ox-h .r span{opacity:.8}.ox-h .r i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fae74;margin-right:7px}
+.ox-f{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ox-f select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--card);font-weight:700}
+.ox-tabs{display:flex;gap:8px;flex-wrap:wrap}.ox-tabs button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 16px;font-weight:700;min-height:38px}.ox-tabs button.on{background:#1b2d44;border-color:#1b2d44;color:#fff}.ox-tabs.s button{font-size:12px;padding:6px 13px;min-height:34px}
+.ox-w{background:light-dark(#fdf1e0,#3a2c14);border-left:3px solid #c77a1b;border-radius:8px;padding:10px 14px}
+.ox-c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}.ox-c h3{font-size:16px;font-weight:800}.ox-c h4{font-size:13px;margin:16px 0 8px}.ox-c>p{color:var(--mut);font-size:12px;margin:6px 0 14px}.ox-c>p.nt{margin:8px 0 12px}.ox-c h3+.scroll,.ox-c h3+.ox-ts{margin-top:14px}.ox-c svg{overflow:visible}
+.ox-ts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.ox-t{background:var(--soft2);border-radius:10px;padding:13px 14px;display:grid;gap:4px;align-content:start}.ox-t span,.ox-t small{font-size:11.5px;color:var(--mut)}.ox-t b{font-size:23px;font-weight:800;line-height:1.2}.ox-t i{font-style:normal;font-size:12px;color:var(--mut);font-weight:600}
+.ox-t.bad{background:light-dark(#fdeae8,#3d1f1d)}.ox-t.good{background:light-dark(#e1f2e7,#173526)}
+.ox-tb{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}.ox-tb th{background:var(--soft2);color:var(--mut);font-size:11px;font-weight:700;padding:10px 12px;text-align:center}.ox-tb td{padding:10px 12px;text-align:center;border-bottom:1px solid var(--line)}.ox-tb th:first-child,.ox-tb td:first-child{text-align:left}
+.ox-tb tr.sel td{background:light-dark(#eaf5ef,#15301f)}.ox-tb tr.sel td:first-child{font-weight:800;box-shadow:inset 3px 0 #1c7c4c}.ox-tb tr.tot td{font-weight:800}
+.ox .up{color:light-dark(#1c7c4c,#6fcf97)}.ox .dn{color:light-dark(#b3261e,#ff8a80)}
+.ox-tb.hm td.m0{background:light-dark(#e8ecef,#2a3238)}.ox-tb.hm td.m1{background:#7fbf9a;color:#10261a}.ox-tb.hm td.m2{background:#46a06f;color:#0a1a11}.ox-tb.hm td.m3{background:#277f55;color:#fff}.ox-tb.hm td.m4{background:#1a6a41;color:#fff}
+.ox-p{display:inline-block;border-radius:99px;padding:2px 10px;font-weight:700;background:var(--soft2)}.ox-p.good{background:light-dark(#dff1e6,#173526);color:light-dark(#176a40,#7fd6a6)}.ox-p.bad{background:light-dark(#fce4e1,#3d1f1d);color:light-dark(#a3221a,#ff9d94)}.ox-p.warn{background:light-dark(#fdf1e0,#3a2c14);color:light-dark(#8a5210,#f0b566)}
+.ox-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px}
+.ox-b{display:grid;grid-template-columns:112px minmax(0,1fr) 56px;gap:12px;align-items:center;padding:7px 0;font-size:12px}.ox-b>b:last-child{text-align:right}.ox-b small{color:var(--mut);font-size:11px}.ox-b.sel>b:first-child{color:light-dark(#1c7c4c,#6fcf97)}.ox-b.tot{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+.ox-bar{position:relative;height:10px;border-radius:99px;background:light-dark(#dfe5e8,#2d373d)}.ox-bar i{display:block;height:100%;border-radius:99px;background:#1c7c4c}.ox-bar.r i{background:#b3261e}.ox-bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:currentColor}
+.ox-k{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+@media(max-width:600px){.ox-h{padding:18px}.ox-h h2{font-size:20px}.ox-h .r{text-align:left}.ox-c{padding:14px}.ox-ts{grid-template-columns:1fr 1fr}.ox-t b{font-size:19px}.ox-b{grid-template-columns:88px minmax(0,1fr) 50px;gap:8px}}
 /* hero */
 .hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 28px;min-height:210px;background:linear-gradient(90deg,light-dark(#ffffff,#0f1d16) 0 53%,light-dark(#ffffff00,#0f1d1600) 70%),url(img/bau-troi.jpg) right 58%/auto 150% no-repeat,linear-gradient(90deg,light-dark(#fff,#0f1d16),light-dark(#f6e6ef,#1d1a2a));box-shadow:0 8px 30px #0b5e3614}
 .hero>*{position:relative;z-index:1}
@@ -1079,17 +1101,6 @@ const OCS_URL='https://script.google.com/macros/s/AKfycbyLdKCckJADnUt4SE2UttegbE
 const OCS_EMBED=OCS_URL+'?kv=1'; /* trang miền MB2 */
 const COACH_URL='https://script.google.com/macros/s/AKfycbzwcwKGCoFcDqkJkY7AsqZovFNL7xf6uG-FfgNJAIkPXTMIjDSYI7xj2UvudB547ffy/exec';
 function embedFrame(url,title){return `<section class="card" style="padding:0;overflow:hidden;margin-top:14px"><iframe src="${url}" title="${esc(title)}" loading="lazy" style="width:100%;height:calc(100vh - 150px);min-height:720px;border:0;display:block;background:#fff"></iframe></section>`}
-function ocsSummary(){
-  if(!(LIVE&&LIVE.ocs&&LIVE.ocs.length))return '';
-  const rows=LIVE.ocs.filter(x=>x.month===mkey());if(!rows.length)return '';
-  const num=n=>Number(n||0).toLocaleString('vi-VN'),vnd=n=>Number(n||0).toLocaleString('vi-VN')+' đ';
-  const tot=rows.find(x=>x.area==='MB2')||rows.reduce((a,x)=>({dat_kpi:(a.dat_kpi||0)+(x.dat_kpi||0),du_moc:(a.du_moc||0)+(x.du_moc||0),ho_tro:(a.ho_tro||0)+(x.ho_tro||0),vinh_danh:(a.vinh_danh||0)+(x.vinh_danh||0),tong_chi:(a.tong_chi||0)+(x.tong_chi||0)}),{});
-  const areas=rows.filter(x=>x.area!=='MB2');
-  const tile=(l,v)=>`<div style="background:var(--soft2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0"><div style="font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;font-weight:700">${l}</div><div style="font-size:22px;color:var(--g);font-weight:800;margin-top:3px">${v}</div></div>`;
-  return `<section class="card"><div class="head"><div><h3>Tóm tắt KPI OCS · MB2</h3><div class="sub">Tháng ${S.month}/2026 · Đạt KPI = nhân viên có ≥8 video OPPO</div></div></div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0">${tile('Nhân viên đạt KPI',num(tot.dat_kpi))}${tile('Đủ mốc follower',num(tot.du_moc))}${tile('Hỗ trợ KPI',vnd(tot.ho_tro))}${tile('Thưởng vinh danh',vnd(tot.vinh_danh))}${tile('Tổng chi',vnd(tot.tong_chi))}</div>
-  ${areas.length?`<div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Đạt KPI</th><th>Đủ mốc</th><th>Hỗ trợ KPI</th><th>Vinh danh</th><th>Tổng chi</th></tr></thead><tbody>${areas.map(a=>`<tr><td><b>${esc(a.area)}</b></td><td class="n">${num(a.dat_kpi)}</td><td class="n">${num(a.du_moc)}</td><td class="n">${vnd(a.ho_tro)}</td><td class="n">${vnd(a.vinh_danh)}</td><td class="n">${vnd(a.tong_chi)}</td></tr>`).join('')}</tbody></table></div>`:''}</section>`;
-}
 function ocsReminderText(){
   if(!(LIVE&&LIVE.ocsp&&LIVE.ocsp.length))return 'Chưa có dữ liệu tiến độ OCS.';
   const rows=LIVE.ocsp.filter(x=>x.month===mkey()&&x.area!=='MB2').sort((a,b)=>(b.can_xu_ly||0)-(a.can_xu_ly||0));
@@ -1103,124 +1114,139 @@ function ocsReminderText(){
   L.push('');L.push('Mục tiêu: tăng số PG "đang tốt" — đăng video đều, có video OPPO, đạt mức tương tác.');
   return L.join('\n');
 }
-function ocsProgress(){
-  if(!(LIVE&&LIVE.ocsp&&LIVE.ocsp.length))return '';
-  const rows=LIVE.ocsp.filter(x=>x.month===mkey()&&x.area!=='MB2');if(!rows.length)return '';
-  const num=n=>Number(n||0).toLocaleString('vi-VN');
-  const pct=r=>r.tong_nv?Math.round(r.dang_tot/r.tong_nv*1000)/10:0;
-  const sorted=[...rows].sort((a,b)=>(b.can_xu_ly||0)-(a.can_xu_ly||0));
-  const d=ocsTabData('tiendo')||{};
-  const nhom=(d.nhom&&d.nhom.length)?`<section class="card"><div class="head"><div><h3>Nhóm cần can thiệp · MB2</h3><div class="sub">Tháng ${S.month}/2026 · phân nhóm PG theo hành động cần làm</div></div></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Nhóm</th><th>Mô tả</th><th>Cần can thiệp</th><th>Số PG</th></tr></thead><tbody>${d.nhom.map(x=>`<tr><td><b>${esc(x.nhan)}</b></td><td>${esc(x.moTa||'')}</td><td>${x.canThiep?'✓':'—'}</td><td class="n">${num(x.soLuong)}</td></tr>`).join('')}</tbody></table></div></section>`:'';
-  const cb=(d.canhBaoAreas&&d.canhBaoAreas.length)?`<section class="card"><div class="head"><div><h3>Cảnh báo theo khu vực</h3><div class="sub">Tháng ${S.month}/2026 · PG cần kiểm tra & chưa có video</div></div></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Cần kiểm tra</th><th>Chưa có video</th></tr></thead><tbody>${d.canhBaoAreas.map(x=>`<tr><td><b>${esc(x.area)}</b></td><td class="n">${num(x.canKiemTra)}</td><td class="n">${num(x.chuaCoVideo)}</td></tr>`).join('')}</tbody></table></div></section>`:'';
-  return `<section class="card"><div class="head"><div><h3>Tiến độ thực thi · Khu vực cần đẩy</h3><div class="sub">Tháng ${S.month}/2026 · "Cần xử lý" = PG chưa đạt chuẩn kênh, cần kèm</div></div><span class="sp"></span><button class="btn" id="cpOCS">📋 Copy lời nhắc khu vực chậm</button></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Tổng PG</th><th>Đang tốt</th><th>Tiến độ</th><th>Cần xử lý</th><th>Đào tạo ND</th><th>Nâng CL</th><th>Kích hoạt</th><th>Đôn đốc</th></tr></thead><tbody>${sorted.map(r=>`<tr><td><b>${esc(r.area)}</b></td><td class="n">${num(r.tong_nv)}</td><td class="n">${num(r.dang_tot)}</td><td class="n">${pct(r)}%</td><td class="n" style="color:#c0392b;font-weight:800">${num(r.can_xu_ly)}</td><td class="n">${num(r.dao_tao_nd)}</td><td class="n">${num(r.nang_chat_luong)}</td><td class="n">${num(r.kich_hoat)}</td><td class="n">${num(r.don_doc)}</td></tr>`).join('')}</tbody></table></div></section>${cb}${nhom}`;
-}
 function ocsTabData(tab){if(!(LIVE&&LIVE.ocst&&LIVE.ocst.length))return null;const r=LIVE.ocst.find(x=>x.month===mkey()&&x.tab===tab);let d=r?r.data:null;if(d&&isTrainerMode()){const n=normArea(ME.area);const f=a=>Array.isArray(a)?a.filter(x=>areaEq(x&&(x.area!=null?x.area:x.nhan),n)):a;d=Object.assign({},d);for(const k in d){if(k==='areas'||/Areas$/.test(k))d[k]=f(d[k]);}if(Array.isArray(d.products))d.products=d.products.map(p=>Object.assign({},p,{areas:f(p.areas)}));}return d;}
 const _oNum=n=>Number(n||0).toLocaleString('vi-VN');
-function ocsTile(l,v,sub){return `<div style="background:var(--soft2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0"><div style="font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;font-weight:700">${l}</div><div style="font-size:22px;color:var(--g);font-weight:800;margin-top:3px">${v}</div>${sub?`<div style="font-size:10px;color:var(--mut);margin-top:2px">${sub}</div>`:''}</div>`;}
-function ocsTiles(arr){return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0">${arr.map(a=>ocsTile(a[0],a[1],a[2])).join('')}</div>`;}
-function ocsTongQuan(){
-  const d=ocsTabData('tongquan');
-  let cov='';
-  if(d){
-    const p=d.phu||{};const canXL=(p.chuaCoKenh||0)+(d.chuaDangKy||0)+(d.chuaTungDang||0);
-    cov=`<section class="card"><div class="head"><div><h3>Tổng quan khu vực · MB2</h3><div class="sub">Tháng ${S.month}/2026 · độ phủ kênh & nhân sự cần xử lý</div></div></div>
-    ${ocsTiles([['Có kênh (PG)',_oNum(p.coKenhPG),'Tổng kênh '+_oNum(p.coKenh)],['Tỷ lệ phủ',(Math.round((p.tyLePhuPct||0)*10)/10)+'%'],['Chưa có kênh',_oNum(p.chuaCoKenh)],['Đang làm (chưa đủ)',_oNum(p.dangLam)],['Trùng kênh',_oNum(p.soTrungKenh)]])}
-    <div class="sub" style="margin:6px 0 4px"><b>Nhân sự cần xử lý · ${_oNum(canXL)} người</b></div>
-    ${ocsTiles([['Chưa có kênh TikTok',_oNum(p.chuaCoKenh)],['Chưa đăng trong kỳ',_oNum(d.chuaDangKy)],['Chưa từng đăng video',_oNum(d.chuaTungDang)]])}
-    ${(d.lyDo&&d.lyDo.length)?`<div class="sub" style="margin:12px 0 4px">Chưa phủ kênh theo lý do</div><div class="scroll"><table class="stack"><thead><tr><th>Lý do</th><th>Số người</th></tr></thead><tbody>${d.lyDo.map(x=>`<tr><td>${esc(x.nhan)}</td><td class="n">${_oNum(x.soLuong)}</td></tr>`).join('')}</tbody></table></div>`:''}
-    ${(d.cbTheoLoai&&d.cbTheoLoai.length)?`<div class="sub" style="margin:12px 0 4px">Chưa có video theo loại${d.cbTong?' · tổng chưa có video '+_oNum(d.cbTong.tongChuaCoVideo):''}</div>${ocsTiles(d.cbTheoLoai.map(x=>[x.nhan,_oNum(x.soLuong)]))}`:''}
-    ${d.doiSoat?`<div class="note" style="margin-top:10px">Đối soát nội bộ (khớp dashboard BOD): <b style="color:${d.doiSoat.dat?'var(--g)':'#c0392b'}">${_oNum(d.doiSoat.soDat)}/${_oNum(d.doiSoat.soPhep)} phép đạt</b>${d.doiSoat.loi!=null?` · lỗi ${_oNum(Array.isArray(d.doiSoat.loi)?d.doiSoat.loi.length:d.doiSoat.loi)}`:''}</div>`:''}
-    ${(d.phuAreas&&d.phuAreas.length)?`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Khu vực</th><th>Tỷ lệ phủ</th><th>Có kênh (PG)</th><th>Đang làm</th><th>Chưa có kênh</th></tr></thead><tbody>${d.phuAreas.map(a=>`<tr><td><b>${esc(a.nhan)}</b></td><td class="n">${Math.round((a.tyLePhuPct||0)*10)/10}%</td><td class="n">${_oNum(a.coKenhPG)}</td><td class="n">${_oNum(a.dangLam)}</td><td class="n">${_oNum(a.chuaCoKenh)}</td></tr>`).join('')}</tbody></table></div>`:''}</section>`;
-  }else cov=`<div class="note" style="margin-top:12px">Chưa có dữ liệu tổng quan khu vực tháng ${S.month}/2026 (đồng bộ hằng ngày).</div>`;
-  return cov+ocsSummary();
+/* ---------- DỰ ÁN OCS: dựng theo bố cục "Trang khu vực" của OCS, đọc số đã đồng bộ về Supabase, không cần đăng nhập OCS ---------- */
+const _oP=(n,k=1)=>Number(n||0).toLocaleString('vi-VN',{minimumFractionDigits:k,maximumFractionDigits:k})+'%';
+const _oR=(a,b)=>b?a/b*100:0;
+const oAreas=()=>['HÀ NỘI','QUẢNG NINH','THANH HÓA','VINH'].filter(a=>!isTrainerMode()||areaEq(a,normArea(ME.area)));
+const oSel=()=>{const l=oAreas();if(isTrainerMode())return l[0]||'MB2';return l.includes(S.ocsArea)?S.ocsArea:'MB2'};
+const oFind=(arr,a)=>(arr||[]).find(x=>normArea(x.area!=null?x.area:x.nhan)===normArea(a))||null;
+const oSum=(arr,k)=>(arr||[]).reduce((s,x)=>s+Number(x[k]||0),0);
+const oProg=a=>oFind((LIVE&&LIVE.ocsp||[]).filter(x=>x.month===mkey()),a)||{};
+const oKpi=a=>oFind((LIVE&&LIVE.ocs||[]).filter(x=>x.month===mkey()),a)||{};
+const oUpd=tab=>{const r=(LIVE&&LIVE.ocst||[]).find(x=>x.month===mkey()&&x.tab===tab);return r&&r.updated_at?new Date(r.updated_at):null};
+const oTime=d=>d?d.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}):'—';
+const oT=(l,v,u,s,c)=>`<div class="ox-t ${c||''}"><span>${l}</span><b>${v}${u?` <i>${u}</i>`:''}</b>${s?`<small>${s}</small>`:''}</div>`;
+const oTs=a=>`<div class="ox-ts">${a.join('')}</div>`;
+const oCard=(h,s,b)=>`<section class="ox-c"><h3>${h}</h3>${s?`<p>${s}</p>`:''}${b}</section>`;
+const oPill=(t,c)=>`<span class="ox-p ${c||''}">${t}</span>`;
+const oNone=t=>`<section class="ox-c"><p style="margin:0">Chưa có số ${t} của tháng ${S.month}/2026.</p></section>`;
+/* rows: mảng ô; cờ sel/tot để tô dòng */
+function oTable(head,rows){return `<div class="scroll"><table class="ox-tb"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.sel?'sel':''} ${r.tot?'tot':''}">${r.c.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function oRows(fn,total){const sel=oSel(),r=oAreas().map(a=>({sel:a===sel,c:[a,...fn(a)]}));if(total&&!isTrainerMode())r.push({tot:1,c:['Cả Miền MB2',...total()]});return r}
+function oBars(items,mark){return items.map(x=>`<div class="ox-b ${x.sel?'sel':''} ${x.tot?'tot':''}"><b>${x.n}</b><div><div class="ox-bar"><i style="width:${Math.min(100,x.p).toFixed(1)}%"></i>${mark?`<u style="left:${mark}%"></u>`:''}</div><small>${x.s}</small></div><b>${_oP(x.p)}</b></div>`).join('')}
+function oBarItems(fn,total){const sel=oSel(),r=oAreas().map(a=>({n:a,sel:a===sel,...fn(a)}));if(!isTrainerMode())r.push({n:'Cả Miền MB2',tot:1,...total()});return r}
+
+function oxTongQuan(){
+  const t=ocsTabData('tongquan'),td=ocsTabData('tiendo')||{},hq=ocsTabData('hieuqua')||{};if(!t)return oNone('tổng quan');
+  const sel=oSel(),mb=sel==='MB2',phu=t.phuAreas||[],cb=td.canhBaoAreas||[];
+  const g=a=>{const p=oProg(a);return{ck:(oFind(phu,a)||{}).chuaCoKenh||0,kt:(oFind(cb,a)||{}).canKiemTra||0,ct:p.kich_hoat||0,cd:p.don_doc||0}};
+  const all={ck:oSum(phu,'chuaCoKenh'),kt:oSum(cb,'canKiemTra'),ct:oProg('MB2').kich_hoat||0,cd:oProg('MB2').don_doc||0},x=mb?all:g(sel);
+  const lbl=mb?'Miền MB2':sel;
+  const act=[['Đào tạo nội dung','dao_tao_nd','có đăng, chưa đủ 8 video OPPO'],['Nâng chất lượng','nang_chat_luong','đủ video, tương tác còn thấp'],['Đôn đốc quay lại','don_doc','kỳ này chưa đăng'],['Kích hoạt','kich_hoat','có kênh, chưa từng đăng'],['Đang tốt','dang_tot','đủ video, tương tác tốt']];
+  const p=oProg(sel);
+  let cmp='';
+  if(!mb&&!isTrainerMode()){
+    const m=oProg('MB2'),h=oFind(hq.areas,sel)||{},ht=hq.tot||{},K=oKpi(sel),KM=oKpi('MB2');
+    const row=(n,a,b,k,low)=>{const d=a-b,c=Math.abs(d)<.05?'':((d>0)!==!!low?'up':'dn');return{c:[n,`<b class="${c}">${_oP(a,k)}</b>`,_oP(b,k)]}};
+    cmp=oCard('Khu vực so với cả Miền MB2','Tính theo tỷ lệ để so được khu vực ít người với khu vực đông người. <b class="up">Xanh</b> là tốt hơn Miền, <b class="dn">đỏ</b> là kém hơn Miền.',oTable(['Chỉ số',sel,'Cả Miền MB2'],[
+      row('PG có video trong kỳ',_oR(h.coVideo,h.soKenh),_oR(ht.coVideo,ht.soKenh)),
+      row('Đạt KPI (từ 8 video OPPO)',_oR(K.dat_kpi,p.tong_nv),_oR(KM.dat_kpi,m.tong_nv)),
+      row('PG nhóm đang tốt',_oR(p.dang_tot,p.tong_nv),_oR(m.dang_tot,m.tong_nv)),
+      row('PG cần xử lý',_oR(p.can_xu_ly,p.tong_nv),_oR(m.can_xu_ly,m.tong_nv),1,1),
+      row('Tỷ lệ tương tác (lũy kế)',h.tuongTacPct||0,ht.tuongTacPct||0,2)]));
+  }
+  return oCard(`Nhân sự cần xử lý · ${lbl}`,'Ai chưa có kênh TikTok, kênh đang lỗi / riêng tư, hoặc chưa đăng video.',
+    oTs([oT('Chưa có kênh TikTok',_oNum(x.ck),'người','chưa khai TikTok ID','bad'),oT('Kênh cần kiểm tra',_oNum(x.kt),'người','kênh lỗi, riêng tư hoặc trùng'),oT('Chưa từng đăng video',_oNum(x.ct),'PG','có kênh nhưng chưa có video nào'),oT('Chưa đăng trong kỳ',_oNum(x.cd),'PG','từng đăng, kỳ này chưa có')])+
+    `<p class="nt">Một người có thể nằm ở nhiều nhóm nên không cộng dồn 4 ô.</p>`+
+    oTable(['Khu vực','Chưa có kênh','Kênh cần kiểm tra','Chưa từng đăng','Chưa đăng trong kỳ'],oRows(a=>{const v=g(a);return[_oNum(v.ck),_oNum(v.kt),_oNum(v.ct),_oNum(v.cd)]},()=>[_oNum(all.ck),_oNum(all.kt),_oNum(all.ct),_oNum(all.cd)]))+
+    `<p class="nt">Danh sách tên từng PG chỉ có trên trang OCS: <a href="${OCS_EMBED}" target="_blank" rel="noopener">mở danh sách ↗</a></p>`)
+  +(p.tong_nv?oCard(`Việc cần làm · ${lbl}`,`${_oNum(p.can_xu_ly)} / ${_oNum(p.tong_nv)} PG cần kèm trong tháng ${S.month}.`,oTs(act.map(([l,k,s])=>oT(l,_oNum(p[k]),'PG',s,k==='dang_tot'?'good':'')))):'')+cmp;
 }
-function ocsDayChart(arr){
-  if(!arr||!arr.length)return '';
-  const max=Math.max(...arr.map(x=>Number(x.views||0)))||1;
-  const W=Math.max(320,arr.length*22),H=120,pad=18,bw=(W-2*pad)/arr.length;
-  const bars=arr.map((x,i)=>{const v=Number(x.views||0),o=Number(x.viewsOppo||0);const h=v/max*(H-pad-16),oh=o/max*(H-pad-16),bx=pad+i*bw;return `<rect x="${(bx+2).toFixed(1)}" y="${(H-16-h).toFixed(1)}" width="${(bw-4).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="var(--soft2)" stroke="var(--line)"/><rect x="${(bx+2).toFixed(1)}" y="${(H-16-oh).toFixed(1)}" width="${(bw-4).toFixed(1)}" height="${oh.toFixed(1)}" rx="2" fill="var(--g)"/>`;}).join('');
-  const labels=arr.map((x,i)=>{if(i%5!==0&&i!==arr.length-1)return '';const bx=pad+i*bw+bw/2;return `<text x="${bx.toFixed(1)}" y="${H-4}" font-size="8" text-anchor="middle" fill="var(--mut)">${esc((x.ngay||'').slice(0,5))}</text>`;}).join('');
-  return `<div class="scroll"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;height:auto" role="img" aria-label="Xu hướng lượt xem theo ngày">${bars}${labels}</svg></div><div class="sub" style="margin-top:2px">Cột xanh đậm = lượt xem video OPPO · ${arr.length} ngày.</div>`;
+function oxTienDo(){
+  const t=ocsTabData('tongquan'),hq=ocsTabData('hieuqua'),nl=ocsTabData('nangluc');if(!t)return oNone('tiến độ');
+  const sel=oSel(),mb=sel==='MB2',phu=t.phuAreas||[],P=t.phu||{},lbl=mb?'Miền MB2':sel;
+  const f=oFind(phu,sel)||{},v=mb?{tl:P.tyLePhuPct,ck:P.coKenhPG,no:P.chuaCoKenh,dl:P.dangLam}:{tl:f.tyLePhuPct,ck:f.coKenhPG,no:f.chuaCoKenh,dl:f.dangLam};
+  const sub=x=>mb||isTrainerMode()?'':'cả Miền '+x;
+  let h=oCard(`Độ phủ chương trình · ${lbl}`,'Trạng thái kênh TikTok hiện tại của nhân sự.',
+    oTs([oT('Tỷ lệ phủ nhân sự',_oP(v.tl),'',sub(_oP(P.tyLePhuPct))),oT('PG có kênh',_oNum(v.ck),'PG',sub(_oNum(P.coKenhPG))),oT('Chưa có kênh TikTok',_oNum(v.no),'người',`${_oNum(v.dl)} đang làm${sub(1)?' · cả Miền '+_oNum(P.chuaCoKenh):''}`,'bad')])+
+    oTable(['Khu vực','PG có kênh','Chưa có kênh · đang làm','Chưa có kênh · khác','Tỷ lệ phủ'],oRows(a=>{const x=oFind(phu,a)||{};return[_oNum(x.coKenhPG),`<b>${_oNum(x.dangLam)}</b>`,_oNum((x.chuaCoKenh||0)-(x.dangLam||0)),oPill(_oP(x.tyLePhuPct),x.tyLePhuPct>=90?'good':'warn')]},()=>[_oNum(P.coKenhPG),_oNum(P.dangLam),_oNum((P.chuaCoKenh||0)-(P.dangLam||0)),_oP(P.tyLePhuPct)])));
+  if(nl&&nl.bacFollower&&!isTrainerMode()){
+    const b=[...nl.bacFollower].sort((a,c)=>a.thuTu-c.thuTu),tong=oSum(b,'soKenh'),k=nl.followerKy||{},tien=oSum(b.filter(x=>x.moc>0),'soKenh'),c=['m0','m1','m2','m3','m4'];
+    h+=oCard('Follower theo mốc chính sách · Miền MB2','Xanh càng đậm = bậc càng cao; từ 2.000 follower là đạt mốc nhận tiền.',
+      oTs([oT('Kênh đạt mốc nhận tiền',_oNum(tien),'/ '+_oNum(tong),_oP(_oR(tien,tong))+' số kênh'),oT('Sắp lên mốc',_oNum(k.satMoc),'kênh','đẩy nhóm này trước'),oT('Follower tăng ròng',_oNum(k.tangRong),'','tăng '+_oP(k.tyLeTangPct,2)+' trong kỳ')])+
+      `<div class="scroll"><table class="ox-tb hm"><thead><tr><th></th><th>Chưa tới Mốc 1<br><small>không có tiền</small></th><th colspan="2">Mốc 1<br><small>300.000đ</small></th><th>Mốc 2<br><small>600.000đ</small></th><th>Mốc 3<br><small>1.000.000đ</small></th><th></th></tr><tr><th></th>${b.map(x=>`<th>${esc(x.nhan)}</th>`).join('')}<th>Tổng</th></tr></thead><tbody><tr class="tot"><td>Cả Miền MB2</td>${b.map((x,i)=>`<td class="${x.soKenh?c[i]:''}">${_oNum(x.soKenh)}</td>`).join('')}<td>${_oNum(tong)}</td></tr></tbody></table></div>`);
+  }
+  const kp=a=>{const n=oProg(a).tong_nv||0,d=oKpi(a).dat_kpi||0;return{p:_oR(d,n),s:`Đạt KPI ${_oNum(d)} / ${_oNum(n)} nhân viên`}};
+  const vd=x=>({p:_oR(x.coVideo,x.soKenh),s:`Có video ${_oNum(x.coVideo)} · Chưa có ${_oNum((x.soKenh||0)-(x.coVideo||0))}`});
+  h+=`<div class="ox-2">${oCard('Tiến độ đạt KPI theo khu vực','Ngưỡng KPI: 8 video có OPPO / nhân viên / kỳ.',oBars(oBarItems(kp,()=>kp('MB2'))))}${hq&&hq.areas?oCard('Nhân viên có / chưa có video','Chỉ tiêu từ 90% nhân viên có video (vạch đen trên thanh).',oBars(oBarItems(a=>vd(oFind(hq.areas,a)||{}),()=>vd(hq.tot||{})),90)):''}</div>`;
+  h+=oCard('Khu vực cần đẩy','"Cần xử lý" = PG chưa đạt chuẩn kênh, cần kèm.',`<div style="margin:0 0 10px"><button class="btn" id="cpOCS">📋 Copy lời nhắc khu vực chậm</button></div>`+(r=>oTable(['Khu vực','Tổng PG','Đang tốt','Cần xử lý','Đào tạo nội dung','Nâng chất lượng','Kích hoạt','Đôn đốc'],oRows(a=>r(oProg(a)),()=>r(oProg('MB2')))))(x=>[_oNum(x.tong_nv),oPill(_oNum(x.dang_tot),'good'),oPill(_oNum(x.can_xu_ly),'bad'),_oNum(x.dao_tao_nd),_oNum(x.nang_chat_luong),_oNum(x.kich_hoat),_oNum(x.don_doc)]));
+  const vn=x=>_oNum(x)+' đ',ck=x=>[_oNum(x.dat_kpi),_oNum(x.du_moc),vn(x.ho_tro),vn(x.vinh_danh),`<b>${vn(x.tong_chi)}</b>`];
+  return h+oCard(`Chi phí KPI tháng ${S.month}/2026`,'Hỗ trợ KPI tính cho người vừa đủ 8 video OPPO vừa đạt mốc follower.',oTable(['Khu vực','Đạt KPI','Đủ mốc follower','Hỗ trợ KPI','Thưởng vinh danh','Tổng chi'],oRows(a=>ck(oKpi(a)),()=>ck(oKpi('MB2')))));
 }
-function ocsHieuQua(){
-  const d=ocsTabData('hieuqua');
-  if(!d||!d.tot)return `<div class="note" style="margin-top:12px">Chưa có dữ liệu hiệu quả nội dung tháng ${S.month}/2026.</div>`;
-  const t=d.tot,p2=n=>Math.round((n||0)*100)/100;
-  const tn=d.phanBoTuongTac,pv=d.phuVideo;
-  const main=`<section class="card"><div class="head"><div><h3>Hiệu quả nội dung · MB2</h3><div class="sub">Tháng ${S.month}/2026 · ${_oNum(t.video)} video từ ${_oNum(t.soKenh)} kênh</div></div></div>
-  ${ocsTiles([['Lượt xem',_oNum(t.views)],['Lượt thích',_oNum(t.likes)],['Bình luận',_oNum(t.comments)],['Chia sẻ',_oNum(t.shares)],['Tổng tương tác',_oNum(t.tuongTac)],['Tỷ lệ tương tác',p2(t.tuongTacPct)+'%']])}
-  ${ocsTiles([['Follower',_oNum(t.follower)],['Like/Follower',p2(t.likePerFollower)],['Không video trong kỳ',_oNum(t.khongVideo)],['Tiến độ',p2(t.tienDoPct)+'%'],['Đạt mục tiêu',_oNum(t.datMucTieu)]])}
-  ${(d.areas&&d.areas.length)?`<div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Kênh</th><th>Video</th><th>Follower</th><th>Lượt xem</th><th>Tương tác</th><th>Like/Fol</th><th>Tương tác %</th><th>Tiến độ %</th></tr></thead><tbody>${d.areas.map(a=>`<tr><td><b>${esc(a.nhan)}</b></td><td class="n">${_oNum(a.soKenh)}</td><td class="n">${_oNum(a.video)}</td><td class="n">${_oNum(a.follower)}</td><td class="n">${_oNum(a.views)}</td><td class="n">${_oNum(a.tuongTac)}</td><td class="n">${p2(a.likePerFollower)}</td><td class="n">${p2(a.tuongTacPct)}%</td><td class="n">${p2(a.tienDoPct)}%</td></tr>`).join('')}</tbody></table></div>`:''}
-  ${tn?`<div class="sub" style="margin:12px 0 4px">Phân bố tương tác (toàn hệ thống · ${_oNum(tn.soCoView)} kênh có view)</div>${ocsTiles([['Tương tác trung vị',p2(tn.trungViPct)+'%'],['Nhóm top 10%',p2(tn.tu10Pct)+'%']])}${tn.nhom?`<div class="scroll"><table class="stack"><thead><tr>${tn.nhom.map(x=>`<th>${esc(x.nhan)}</th>`).join('')}</tr></thead><tbody><tr>${tn.nhom.map(x=>`<td class="n">${_oNum(x.soLuong)}</td>`).join('')}</tr></tbody></table></div>`:''}`:''}</section>`;
-  const quality=pv?`<section class="card"><div class="head"><div><h3>Chất lượng video · MB2</h3><div class="sub">Tháng ${S.month}/2026 · phân bố lượt xem từng video</div></div></div>
-  ${ocsTiles([['Số video',_oNum(pv.soVideo)],['View trung vị',_oNum(pv.trungVi)],['View trung bình',_oNum(Math.round(pv.trungBinh))],['Dưới ngưỡng',_oNum(pv.duoiNguong)+' ('+p2(pv.duoiNguongPct)+'%)'],['Video top 1',_oNum(pv.soVideoTop1)+' ('+p2(pv.top1Chiem)+'% view)']])}</section>`:'';
-  const hashtag=(d.topHashtag&&d.topHashtag.length)?`<section class="card"><div class="head"><div><h3>Top hashtag · MB2</h3><div class="sub">Tháng ${S.month}/2026 · hashtag nhiều tương tác nhất</div></div></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Hạng</th><th>Hashtag</th><th>Video</th><th>Lượt xem</th><th>Tổng tương tác</th><th>OPPO</th></tr></thead><tbody>${d.topHashtag.map(x=>`<tr><td class="n">${_oNum(x.hang)}</td><td><b>${esc(x.hashtag)}</b></td><td class="n">${_oNum(x.soVideo)}</td><td class="n">${_oNum(x.views)}</td><td class="n">${_oNum(x.tongTuongTac)}</td><td class="n">${x.chiOppo?'✓':''}</td></tr>`).join('')}</tbody></table></div></section>`:'';
-  const trend=(d.xuHuongNgay&&d.xuHuongNgay.length)?`<section class="card"><div class="head"><div><h3>Xu hướng video theo ngày · MB2</h3><div class="sub">Tháng ${S.month}/2026 · lượt xem mỗi ngày</div></div></div>${ocsDayChart(d.xuHuongNgay)}</section>`:'';
-  const curM='2026-'+(S.month<10?'0'+S.month:S.month);
-  const lichSu=(d.lichSu&&d.lichSu.length)?`<section class="card"><div class="head"><div><h3>Lịch sử các tháng · MB2</h3><div class="sub">Xu hướng theo tháng · lượt xem, tương tác, đạt KPI</div></div></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Tháng</th><th>Video</th><th>Lượt xem</th><th>Tương tác</th><th>Tương tác %</th><th>Đạt KPI</th><th>Tỷ lệ đạt</th><th>Tiến độ</th></tr></thead><tbody>${d.lichSu.map(m=>`<tr${m.thang===curM?' style="background:var(--soft2);font-weight:700"':''}><td><b>${esc(m.thang||'')}</b></td><td class="n">${_oNum(m.soVideo)}</td><td class="n">${_oNum(m.views)}</td><td class="n">${_oNum(m.tuongTac)}</td><td class="n">${p2(m.tuongTacPct)}%</td><td class="n">${_oNum(m.datKPI)}/${_oNum(m.tongKPI)}</td><td class="n">${p2(m.tyLeDatPct)}%</td><td class="n">${p2(m.tienDoPct)}%</td></tr>`).join('')}</tbody></table></div></section>`:'';
-  const soSanh=(!isTrainerMode()&&d.soSanhMien&&d.soSanhMien.length)?`<section class="card"><div class="head"><div><h3>So sánh các miền</h3><div class="sub">Tháng ${S.month}/2026 · MB2 so với các miền khác</div></div></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Miền</th><th>Kênh</th><th>Video</th><th>Lượt xem</th><th>Tương tác</th><th>Tương tác %</th></tr></thead><tbody>${d.soSanhMien.map(a=>`<tr${a.nhan==='MB2'?' style="background:var(--soft2);font-weight:700"':''}><td><b>${esc(a.nhan)}</b></td><td class="n">${_oNum(a.soKenh)}</td><td class="n">${_oNum(a.video)}</td><td class="n">${_oNum(a.views)}</td><td class="n">${_oNum(a.tuongTac)}</td><td class="n">${p2(a.tuongTacPct)}%</td></tr>`).join('')}</tbody></table></div></section>`:'';
-  return main+quality+hashtag+trend+lichSu+soSanh;
+function oxChart(arr,k,ko){
+  const W=1000,H=190,mx=Math.max(...arr.map(x=>+x[k]||0))||1,bw=W/arr.length;
+  return `<div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:620px;display:block" role="img" aria-label="Biểu đồ theo ngày">${arr.map((x,i)=>{const v=+x[k]||0,o=+x[ko]||0,h=v/mx*(H-42),oh=o/mx*(H-42),X=i*bw+bw*.2,w=bw*.6;return `<g><title>${esc(x.ngay)}: ${_oNum(v)} · OPPO ${_oNum(o)}</title><rect x="${X}" y="${H-20-h}" width="${w}" height="${h}" rx="2" fill="#9aa7b2"/><rect x="${X}" y="${H-20-oh}" width="${w}" height="${oh}" fill="#1c7c4c"/>${v===mx?`<text x="${X+w/2}" y="${H-25-h}" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor">${_oNum(v)}</text>`:''}${i%5===0||i===arr.length-1?`<text x="${X+w/2}" y="${H-5}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${esc((x.ngay||'').slice(0,5))}</text>`:''}</g>`}).join('')}<line x1="0" x2="${W}" y1="${H-20}" y2="${H-20}" stroke="currentColor" opacity=".2"/></svg></div>`;
 }
-function ocsNangLuc(){
-  const d=ocsTabData('nangluc');
-  if(!d||!d.bacFollower)return `<div class="note" style="margin-top:12px">Chưa có dữ liệu năng lực PG tháng ${S.month}/2026.</div>`;
-  const tong=d.bacFollower.reduce((s,x)=>s+(x.soKenh||0),0)||1;
-  const fk=d.followerKy,p2=n=>Math.round((n||0)*100)/100;
-  const main=`<section class="card"><div class="head"><div><h3>Năng lực PG · MB2</h3><div class="sub">Tháng ${S.month}/2026 · phân bố kênh theo bậc follower</div></div></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Bậc follower</th><th>Mốc</th><th>Số kênh</th><th>Tỷ trọng</th></tr></thead><tbody>${d.bacFollower.map(x=>`<tr><td><b>${esc(x.nhan)}</b></td><td class="n">${x.moc!=null?esc(String(x.moc)):''}</td><td class="n">${_oNum(x.soKenh)}</td><td class="n">${Math.round(x.soKenh/tong*1000)/10}%</td></tr>`).join('')}</tbody></table></div>
-  ${(d.trangThaiKenh&&d.trangThaiKenh.length)?`<div class="sub" style="margin:12px 0 4px">Trạng thái kênh (toàn hệ thống)</div>${ocsTiles(d.trangThaiKenh.map(x=>[x.nhan,_oNum(x.soKenh)]))}`:''}</section>`;
-  const fol=fk?`<section class="card"><div class="head"><div><h3>Biến động follower trong kỳ · MB2</h3><div class="sub">Tháng ${S.month}/2026 · ${_oNum(fk.soKenh)} kênh</div></div></div>
-  ${ocsTiles([['Follower đầu kỳ',_oNum(fk.dau)],['Follower cuối kỳ',_oNum(fk.cuoi)],['Tăng ròng',_oNum(fk.tangRong)],['Tỷ lệ tăng',p2(fk.tyLeTangPct)+'%']])}
-  ${ocsTiles([['Kênh tăng',_oNum(fk.tang)],['Kênh giảm',_oNum(fk.giam)],['Đứng yên',_oNum(fk.dungYen)],['Sát mốc',_oNum(fk.satMoc)],['Thiếu số liệu',_oNum(fk.thieuSo)]])}</section>`:'';
-  return main+fol;
+function oxHieuQua(){
+  const d=ocsTabData('hieuqua');if(!d||!d.tot)return oNone('hiệu quả nội dung');
+  const sel=oSel(),mb=sel==='MB2',ls=d.lichSu||[],m=ls.find(x=>x.thang===mkey()),pv=d.phuVideo;let h='';
+  if(!isTrainerMode()){
+    if(m)h+=oCard(`Kết quả tháng ${S.month}/2026 · Miền MB2`,'Video PG khu vực đăng trong tháng.',oTs([oT('Video đăng',_oNum(m.soVideo),'',`trong đó OPPO ${_oNum(m.videoOppo)} (${_oP(_oR(m.videoOppo,m.soVideo))})`),oT('Lượt xem',_oNum(m.views)),oT('Tổng tương tác',_oNum(m.tuongTac),'','tỷ lệ '+_oP(m.tuongTacPct,2)),oT('Đạt KPI',_oNum(m.datKPI),'/ '+_oNum(m.tongKPI),_oP(m.tyLeDatPct)+' nhân viên')])+(pv?oTs([oT('Lượt xem trung vị / video',_oNum(pv.trungVi)),oT('Lượt xem trung bình / video',_oNum(Math.round(pv.trungBinh))),oT('Video dưới ngưỡng',_oNum(pv.duoiNguong),'',_oP(pv.duoiNguongPct)+' số video','bad'),oT('1% video cao nhất chiếm',_oP(pv.top1Chiem),'',`lượt xem, từ ${_oNum(pv.soVideoTop1)} video`)]):''));
+    if(ls.length)h+=oCard('Xu hướng theo tháng · Miền MB2','',oTable(['Tháng','Video','Video OPPO','Lượt xem','Tương tác','Tỷ lệ tương tác','Đạt KPI','Tỷ lệ đạt'],ls.map(x=>({sel:x.thang===mkey(),c:[esc((x.thang||'').split('-').reverse().join('/')),_oNum(x.soVideo),_oNum(x.videoOppo),_oNum(x.views),_oNum(x.tuongTac),_oP(x.tuongTacPct,2),`${_oNum(x.datKPI)} / ${_oNum(x.tongKPI)}`,_oP(x.tyLeDatPct)]}))));
+  }
+  const r=a=>[_oNum(a.soKenh),_oNum(a.follower),_oNum(a.video),_oNum(a.views),_oNum(a.tuongTac),_oP(a.tuongTacPct,2)];
+  h+=oCard('Hiệu quả theo khu vực · lũy kế toàn thời gian','Cộng tất cả video của kênh từ trước tới nay, không riêng tháng này.',oTable(['Khu vực','Kênh','Follower','Video','Lượt xem','Tương tác','Tỷ lệ tương tác'],oRows(a=>r(oFind(d.areas,a)||{}),()=>r(d.tot))));
+  if(!isTrainerMode()){
+    if((d.soSanhMien||[]).length)h+=oCard('MB2 so với các miền',`Tháng ${S.month}/2026.`,oTable(['Miền','Kênh','Video','Lượt xem','Tương tác','Tỷ lệ tương tác'],[...d.soSanhMien].sort((a,b)=>b.views-a.views).map(a=>({sel:a.nhan==='MB2',c:[esc(a.nhan),_oNum(a.soKenh),_oNum(a.video),_oNum(a.views),_oNum(a.tuongTac),_oP(a.tuongTacPct,2)]}))));
+    const x=d.xuHuongNgay||[];
+    if(x.length)h+=oCard('Xu hướng theo ngày đăng · Toàn quốc','<span class="ox-k" style="background:#1c7c4c"></span>Có OPPO &nbsp; <span class="ox-k" style="background:#9aa7b2"></span>Còn lại. Hệ thống OCS chưa mở số theo ngày riêng cho MB2.',`<h4>Video đăng</h4>${oxChart(x,'soVideo','videoOppo')}<h4>Lượt xem</h4>${oxChart(x,'views','viewsOppo')}`);
+    if((d.topHashtag||[]).length)h+=oCard('Top hashtag · Toàn quốc','',oTable(['Hashtag','Video','Lượt xem','Tổng tương tác'],d.topHashtag.map(x=>({c:[`<b>${esc(x.hashtag)}</b>`,_oNum(x.soVideo),_oNum(x.views),_oNum(x.tongTuongTac)]}))));
+  }
+  return h;
 }
-function ocsSellout(){
-  const d=ocsTabData('sellout');
-  const prods=d&&d.products?d.products.filter(p=>p.tot||(p.areas&&p.areas.length)):[];
-  if(!prods.length)return `<div class="note" style="margin-top:12px">Chưa có dữ liệu Sell-out tháng ${S.month}/2026.</div>`;
-  const p2=n=>Math.round((n||0)*100)/100;
-  return prods.map(p=>{const t=p.tot||{};return `<section class="card"><div class="head"><div><h3>Sell-out ${esc(p.label)} · MB2</h3><div class="sub">Tháng ${S.month}/2026 · nội dung sản phẩm ${esc(p.label)}</div></div></div>
-  ${ocsTiles([['Người tham gia',_oNum(t.nguoi)],['Video',_oNum(t.video)],['Lượt xem',_oNum(t.views)],['Tổng tương tác',_oNum(t.tuongTac)],['Tỷ lệ tương tác',p2(t.tuongTacPct)+'%'],['View trung vị',_oNum(t.trungVi)]])}
-  ${(p.areas&&p.areas.length)?`<div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Người</th><th>Video</th><th>Lượt xem</th><th>Tương tác</th><th>Tương tác %</th></tr></thead><tbody>${p.areas.map(a=>`<tr><td><b>${esc(a.nhan)}</b></td><td class="n">${_oNum(a.nguoi)}</td><td class="n">${_oNum(a.video)}</td><td class="n">${_oNum(a.views)}</td><td class="n">${_oNum(a.tuongTac)}</td><td class="n">${p2(a.tuongTacPct)}%</td></tr>`).join('')}</tbody></table></div>`:'<div class="sub">Chưa có chi tiết theo khu vực cho sản phẩm này.</div>'}</section>`;}).join('');
+function oxNangLuc(){
+  const d=ocsTabData('nangluc'),sel=oSel(),p=oProg(sel),lbl=sel==='MB2'?'Miền MB2':sel;if(!d&&!p.tong_nv)return oNone('năng lực PG');
+  const n=p.tong_nv||0,k=(d&&d.followerKy)||{};
+  const bar=(l,v,s)=>({n:l,p:_oR(v,n),s:`${_oNum(v)} / ${_oNum(n)} PG · ${s}`});
+  let h=n?oCard(`PG đang ở đâu · ${lbl}`,'Mỗi PG thuộc một nhóm theo việc cần kèm tiếp theo.',oBars([bar('Đang tốt',p.dang_tot,'đủ 8 video OPPO, tương tác từ trung vị trở lên'),bar('Nâng chất lượng',p.nang_chat_luong,'đủ video, tương tác dưới trung vị'),bar('Đào tạo nội dung',p.dao_tao_nd,'có đăng nhưng chưa đủ video OPPO'),bar('Đôn đốc quay lại',p.don_doc,'từng đăng, kỳ này chưa đăng'),bar('Kích hoạt',p.kich_hoat,'có kênh, chưa từng đăng')])):'';
+  if(k.soKenh&&!isTrainerMode())h+=oCard('Biến động follower trong kỳ · Miền MB2',`${_oNum(k.soKenh)} kênh có đủ số đầu kỳ và cuối kỳ.`,oTs([oT('Đầu kỳ',_oNum(k.dau)),oT('Cuối kỳ',_oNum(k.cuoi)),oT('Tăng ròng',_oNum(k.tangRong),'','tăng '+_oP(k.tyLeTangPct,2),'good')])+oTs([oT('Kênh tăng',_oNum(k.tang),'kênh','','good'),oT('Kênh giảm',_oNum(k.giam),'kênh','','bad'),oT('Đứng yên',_oNum(k.dungYen),'kênh'),oT('Sắp lên mốc',_oNum(k.satMoc),'kênh')]));
+  return h+`<section class="ox-c"><p style="margin:0">Điểm từng kỹ năng (nhịp đăng, đúng chủ đề, thu hút, giữ chân…) chỉ có trên trang OCS: <a href="${OCS_EMBED}" target="_blank" rel="noopener">mở trang ↗</a></p></section>`;
 }
-function ocsKhuVucOnly(label){return `<div class="note" style="margin-top:12px"><b>${esc(label)}</b> chỉ có trên <b>trang khu vực OCS</b> (cần đăng nhập tài khoản miền), chưa mở công khai nên chưa tự lấy được hằng ngày. Mở trực tiếp: <a href="${OCS_EMBED}" target="_blank" rel="noopener">Trang khu vực OCS ↗</a></div>`;}
-function ocsDuAn(){
-  const d=ocsTabData('duan');
-  if(!d||!d.areas||!d.areas.length)return ocsKhuVucOnly('Dự án 15–31/12');
-  const m=d.meta||{},t=m.target||{};
-  const dmy=s=>s?s.split('-').reverse().slice(0,2).join('/'):'';
-  const sumPg=d.areas.reduce((s,a)=>({acc:s.acc+(a.pg?.acc||0),target:s.target+(a.pg?.target||0),clip:s.clip+(a.pg?.clip||0),coClip:s.coClip+(a.pg?.coClip||0),view:s.view+(a.pg?.view||0),eng:s.eng+(a.pg?.eng||0)}),{acc:0,target:0,clip:0,coClip:0,view:0,eng:0});
-  return `<section class="card"><div class="head"><div><h3>${esc(m.ten||'Dự án 15–31/12')} · MB2</h3><div class="sub">${dmy(m.tu)}–${dmy(m.den)}/2026 · ${_oNum(m.soNgay)} ngày (đã qua ${_oNum(m.daQua)}) · chỉ tiêu ${_oNum(t.pg)} PG / ${_oNum(t.tr)} TR</div></div></div>
-  ${ocsTiles([['PG có clip',_oNum(sumPg.coClip)],['Tổng clip',_oNum(sumPg.clip)],['Lượt xem',_oNum(sumPg.view)],['Tương tác',_oNum(sumPg.eng)]])}
-  <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>PG có clip</th><th>Clip</th><th>Clip chuẩn</th><th>Lượt xem</th><th>Tương tác</th><th>Thích</th></tr></thead><tbody>${d.areas.map(a=>{const p=a.pg||{};return `<tr><td><b>${esc(a.area)}</b></td><td class="n">${_oNum(p.coClip)}</td><td class="n">${_oNum(p.clip)}</td><td class="n">${_oNum(p.clipTran)}</td><td class="n">${_oNum(p.view)}</td><td class="n">${_oNum(p.eng)}</td><td class="n">${_oNum(p.like)}</td></tr>`}).join('')}</tbody></table></div>
-  ${(m.tuyen&&m.tuyen.length)?`<div class="sub" style="margin:12px 0 4px">Các tuyến thời gian</div><div class="scroll"><table class="stack"><thead><tr><th>Tuyến</th><th>Từ</th><th>Đến</th><th>Số ngày</th></tr></thead><tbody>${m.tuyen.map(x=>`<tr><td><b>${esc(x.ten)}</b></td><td class="n">${dmy(x.tu)}</td><td class="n">${dmy(x.den)}</td><td class="n">${_oNum(x.soNgay)}</td></tr>`).join('')}</tbody></table></div>`:''}</section>`;
+function oxDuAn(){
+  const d=ocsTabData('duan');if(!d||!(d.areas||[]).length)return oNone('dự án 15–31/12');
+  const m=d.meta||{},ch=['pg','tr'].includes(S.ocsCh)?S.ocsCh:'all',ks=ch==='all'?['pg','tr']:[ch],sel=oSel(),mb=sel==='MB2';
+  const sum=l=>['acc','coClip','clip','clipTran','target','view','eng','like','cmt','share'].reduce((o,k)=>(o[k]=l.reduce((s,a)=>s+ks.reduce((t,c)=>t+Number((a&&a[c]||{})[k]||0),0),0),o),{});
+  const all=sum(d.areas),x=mb?all:sum([oFind(d.areas,sel)]),tz=_oR(m.daQua,m.soNgay),pc=_oR(x.clipTran,x.target),gap=tz-pc,dv=(a,b)=>b?(a/b).toLocaleString('vi-VN',{maximumFractionDigits:1}):'0',dm=s=>(s||'').split('-').reverse().slice(0,2).join('/');
+  const r=v=>{const q=_oR(v.clipTran,v.target);return[`${_oNum(v.coClip)} / ${_oNum(v.acc)}`,_oNum(v.clip),`${_oNum(v.clipTran)} / ${_oNum(v.target)}`,oPill(_oP(q),q>=tz?'good':'bad'),_oNum(v.view),_oNum(v.eng)]};
+  return `<div class="ox-tabs s">${[['all','Tất cả kênh'],['pg',`PG · target ${m.target&&m.target.pg||10} clip`],['tr',`Kênh Trainer · target ${m.target&&m.target.tr||26} clip`]].map(([k,l])=>`<button data-ocsch="${k}" class="${ch===k?'on':''}">${l}</button>`).join('')}</div>`+
+  oCard(`Tiến độ · ${mb?'Miền MB2':sel}`,`Kỳ ${dm(m.tu)} → ${dm(m.den)} (${_oNum(m.soNgay)} ngày), đã qua ${_oNum(m.daQua)} ngày tính tới lần cập nhật gần nhất. Mỗi account tính tối đa bằng target của mình.`,
+    oTs([oT('% Timegone',_oP(tz),'','thời gian kỳ đã qua'),oT('% Hoàn thành tiến độ',_oP(pc),'',gap>0?`chậm nhịp, kém ${gap.toLocaleString('vi-VN',{maximumFractionDigits:1})} điểm so với Timegone`:'đúng nhịp',gap>0?'bad':'good'),oT('Account đã có clip',`${_oNum(x.coClip)} / ${_oNum(x.acc)}`,'',_oP(_oR(x.coClip,x.acc))+' account')])+
+    `<div class="ox-bar ${gap>0?'r':''}" style="margin:4px 0 6px"><i style="width:${Math.min(100,pc)}%"></i><u style="left:${tz}%"></u></div><p class="nt">Thanh màu = % hoàn thành · vạch đứng = % Timegone.</p><h4>Kết quả</h4>`+
+    oTs([oT('Số clip',_oNum(x.clip),'','chưa chặn trần target'),oT('Lượt xem',_oNum(x.view),'','xem/clip '+dv(x.view,x.clip)),oT('Tương tác',_oNum(x.eng),'','tương tác/clip '+dv(x.eng,x.clip))]))+
+  oCard('Theo khu vực','',oTable(['Khu vực','Account có clip','Số clip','Clip tính target','% hoàn thành','Lượt xem','Tương tác'],oRows(a=>r(sum([oFind(d.areas,a)])),()=>r(all))));
 }
-function ocsSis(){
-  const d=ocsTabData('sis');
-  if(!d||!d.totals)return ocsKhuVucOnly('Shop in shop');
-  const t=d.totals;
-  return `<section class="card"><div class="head"><div><h3>Shop in shop · MB2</h3><div class="sub">Tháng ${S.month}/2026 · ${_oNum(t.shops)} shop · ${_oNum(t.pg)} PG${d.nhom&&d.nhom.length?' · nhóm '+d.nhom.map(esc).join(', '):''}</div></div></div>
-  ${ocsTiles([['Shop',_oNum(t.shops)],['PG',_oNum(t.pg)],['Video',_oNum(t.v)],['Video OPPO',_oNum(t.oppo)],['Lượt xem',_oNum(t.views)],['PG đạt',_oNum(t.dat)]])}
-  <div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Shop</th><th>PG</th><th>Video</th><th>Video OPPO</th><th>Lượt xem</th><th>Thích</th><th>PG đạt</th></tr></thead><tbody>${d.areas.map(a=>`<tr><td><b>${esc(a.area)}</b></td><td class="n">${_oNum(a.shops)}</td><td class="n">${_oNum(a.pg)}</td><td class="n">${_oNum(a.v)}</td><td class="n">${_oNum(a.oppo)}</td><td class="n">${_oNum(a.views)}</td><td class="n">${_oNum(a.like)}</td><td class="n">${_oNum(a.dat)}</td></tr>`).join('')}</tbody></table></div></section>`;
+function oxSis(){
+  const d=ocsTabData('sis');if(!d||!d.totals)return oNone('Shop in shop');
+  const sel=oSel(),mb=sel==='MB2',z={},x=mb?d.totals:(oFind(d.areas,sel)||z),it=v=>(v.like||0)+(v.cmt||0)+(v.share||0);
+  if(x===z)return `<section class="ox-c"><p style="margin:0">${sel} chưa có Shop in shop nào trong tháng ${S.month}/2026.</p></section>`;
+  const r=v=>[_oNum(v.shops),_oNum(v.pg),_oNum(v.v),_oNum(v.oppo),_oNum(v.dat),_oNum(v.views),_oNum(it(v))];
+  return oCard(`Shop in shop · ${mb?'Miền MB2':sel}`,'',oTs([oT('Shop in shop',_oNum(x.shops)),oT('PG',_oNum(x.pg)),oT('Video OPPO trong tháng',_oNum(x.oppo),'',`trên ${_oNum(x.v)} video đã đăng`),oT('PG đạt 8 video OPPO',_oNum(x.dat),`/ ${_oNum(x.pg)} PG`,_oP(_oR(x.dat,x.pg)))])+oTs([oT('Lượt xem',_oNum(x.views)),oT('Tương tác',_oNum(it(x)),'','thích + bình luận + chia sẻ')])+
+    oTable(['Khu vực','Shop','PG','Video','Video OPPO','PG đạt','Lượt xem','Tương tác'],oRows(a=>r(oFind(d.areas,a)||{}),()=>r(d.totals))));
 }
-const OCS_TABS=[['tongquan','Tổng quan khu vực'],['tiendo','Tiến độ thực thi'],['hieuqua','Hiệu quả nội dung'],['nangluc','Năng lực PG'],['duan','Dự án 15–31/12'],['sis','Shop in shop'],['sellout','Sell-out']];
-/* Bản gốc: nhúng nguyên trang khu vực OCS, đăng nhập và phân quyền do hệ thống OCS quản lý */
-function ocsViewBar(v){return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><div class="tabs">${[['goc','Dashboard gốc'],['tomtat','Tóm tắt trên Hub']].map(([k,l])=>`<button class="tab ${v===k?'on':''}" data-ocsv="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div><span style="flex:1"></span><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${OCS_EMBED}" target="_blank" rel="noopener">Mở toàn màn hình ↗</a></div>`;}
-function ocsGoc(){return `<div class="note">Số liệu trực tiếp từ trang khu vực OCS. Nếu khung hỏi tài khoản, đăng nhập bằng <b>tài khoản khu vực hoặc tài khoản Miền</b> ngay trong khung. Chọn kỳ và khu vực ở góc phải trong khung (ô tháng của Hub không áp dụng ở đây).</div>
-  <section class="card" style="padding:0;overflow:hidden;margin-top:0"><iframe id="ocsFrame" src="${OCS_EMBED}" title="Dashboard gốc OCS – Trang khu vực" style="width:100%;height:calc(100vh - 40px);min-height:680px;border:0;display:block;background:#f3f4f6"></iframe></section>`;}
+function oxSanPham(){
+  const d=ocsTabData('sellout'),l=((d&&d.products)||[]).filter(p=>p.tot);if(!l.length||isTrainerMode())return isTrainerMode()?`<section class="ox-c"><p style="margin:0">Số theo sản phẩm mới có ở cấp Miền, chưa tách theo khu vực.</p></section>`:oNone('nội dung theo sản phẩm');
+  return oCard('Nội dung theo sản phẩm · Miền MB2',`Video nhắc từng sản phẩm trong tháng ${S.month}/2026, chưa tách theo khu vực.`,oTable(['Sản phẩm','Người tham gia','Video','Lượt xem','Lượt xem trung vị','Tương tác','Tỷ lệ tương tác'],l.map(p=>({c:[`<b>${esc(p.label)}</b>`,_oNum(p.tot.nguoi),_oNum(p.tot.video),_oNum(p.tot.views),_oNum(p.tot.trungVi),_oNum(p.tot.tuongTac),_oP(p.tot.tuongTacPct,2)]}))));
+}
+const OCS_TABS=[['tongquan','Tổng quan khu vực',oxTongQuan],['tiendo','Tiến độ thực thi',oxTienDo],['hieuqua','Hiệu quả nội dung',oxHieuQua],['nangluc','Năng lực PG',oxNangLuc],['duan','Dự án 15–31/12',oxDuAn],['sis','Shop in shop',oxSis],['sellout','Nội dung theo sản phẩm',oxSanPham]];
 function pOCS(){
-  const view=S.ocsView==='tomtat'?'tomtat':'goc';
-  if(view==='goc')return hero('ocs')+ocsViewBar(view)+ocsGoc();
-  const tab=OCS_TABS.some(x=>x[0]===S.ocsTab)?S.ocsTab:'tongquan';
-  const body=tab==='tongquan'?ocsTongQuan():tab==='tiendo'?ocsProgress():tab==='hieuqua'?ocsHieuQua():tab==='nangluc'?ocsNangLuc():tab==='sellout'?ocsSellout():tab==='duan'?ocsDuAn():ocsSis();
-  return hero('ocs')+ocsViewBar(view)+`<div class="note" style="margin-top:12px">Số liệu <b>OCS – MB2</b> tự cập nhật hằng ngày (không cần đăng nhập). Nguồn: hệ thống OCS đo lường kênh TikTok nhân viên. <a href="${OCS_EMBED}" target="_blank" rel="noopener">Mở trang khu vực OCS ↗</a></div>
-  <div class="tabs" style="margin-top:10px">${OCS_TABS.map(([v,l])=>`<button class="tab ${tab===v?'on':''}" data-ocst="${v}">${esc(l)}</button>`).join('')}</div>`+body;
+  const T=OCS_TABS.find(x=>x[0]===S.ocsTab)||OCS_TABS[0],sel=oSel(),u=oUpd(T[0]),lbl=sel==='MB2'?'Miền MB2':sel;
+  const newest=(LIVE&&LIVE.ocst||[]).filter(x=>x.month===mkey()).reduce((a,x)=>Math.max(a,+new Date(x.updated_at)||0),0),old=u&&newest-u>12*36e5;
+  return `<div class="ox"><header class="ox-h"><div><small>OCS · THEO DÕI &amp; KÈM PG KHU VỰC</small><h2>Trang khu vực · ${esc(lbl)}</h2></div><div class="r"><b><i></i>Dữ liệu tự động cập nhật</b><span>Kỳ ${mkey()} · số cập nhật lúc ${oTime(u)}</span></div></header>
+  <div class="ox-f"><span><b>${esc(lbl)}</b> · Kỳ ${mkey()}</span>${isTrainerMode()?'':`<label>Xem: <select id="ocsArea"><option value="MB2">Miền MB2</option>${oAreas().map(a=>`<option ${a===sel?'selected':''}>${a}</option>`).join('')}</select></label>`}</div>
+  <div class="ox-tabs">${OCS_TABS.map(([v,l])=>`<button class="${T[0]===v?'on':''}" data-ocst="${v}">${l}</button>`).join('')}</div>
+  ${old?`<div class="ox-w">Tab này chưa có số mới hôm nay, đang hiện số cập nhật lúc <b>${oTime(u)}</b>.</div>`:''}${T[2]()}</div>`;
 }
 function pCoaching(){return hero('coaching')+`<div class="note" style="margin-top:12px">Hệ thống <b>Coaching · Target · KPI Trainer</b> (số liệu sống). Lần đầu mở cần <b>đăng nhập bằng tài khoản được cấp</b> ngay trong khung bên dưới. <a href="${COACH_URL}" target="_blank" rel="noopener">Mở ở tab mới ↗</a></div>`+embedFrame(COACH_URL,'OPPO Training KPI — Coaching');}
 function pMore(){return hero('morong')+`<section class="card"><h3>Liên kết các dashboard hệ thống</h3><div class="sub">Gắn đường dẫn tới các dashboard khác (Power BI, Looker Studio, Google Sheet, hệ thống OPPO…) để mở nhanh từ một nơi.</div>
@@ -1751,6 +1777,7 @@ $('#app').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
   if(id==='fArea'){S.area=v;render()}if(id==='fSort'){S.sort=v;render()}
   if(id==='hArea'){S.hrArea=v;S.pg=1;render()}if(id==='hTr'){S.hrTrainer=v;S.pg=1;render()}
   if(id==='kView'){S.kpiView=v;render()}
+  if(id==='ocsArea'){S.ocsArea=v;render()}
   if(id==='mediaP'){S.mediaP=v;render()}
   if(id==='csv'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{const rows=parseCSV(String(fr.result).replace(/^\uFEFF/,''));const body=rows.slice(1).map(r=>({code:r[0]||'',name:r[1]||'',area:(r[2]||'').toUpperCase(),shop:r[3]||'',trainer:r[4]||'',star:Math.max(0,Math.min(5,parseInt(r[5])||0)),mon:parseInt(r[6])||0,on:!/off|nghỉ/i.test(r[7]||''),newm:false})).filter(p=>p.name);
     if(!body.length){$('#impMsg').textContent='Không đọc được dòng nào. Kiểm tra lại cột của file.';return}
@@ -1787,7 +1814,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.id==='saveTg'){const cs=Object.values(KPICATS).flat();TRAINERS.forEach((t,ti)=>cs.forEach((c,ci)=>{const v=+$(`#tg_${ti}_${ci}`).value;if(v>0)KPI[t.n][c].t=v}));toast('Đã lưu target tháng '+S.month)}
   if(b.id==='addLink'){const n=$('#lN').value.trim(),u=$('#lU').value.trim();if(!n||!/^https:\/\//.test(u)){toast('Nhập tên và đường dẫn bắt đầu bằng https://');return}LINKS.push({n,u});saveAll();render()}
   if(d.dellink){LINKS.splice(+d.dellink,1);saveAll();render()}
-  if(d.ocsv){if(d.ocsv!==(S.ocsView||'goc')){S.ocsView=d.ocsv;render()}return}
+  if(d.ocsch){S.ocsCh=d.ocsch;render();return}
   if(d.ocst){S.ocsTab=d.ocst;render();return}
   if(b.id==='cpOCS'){copy(ocsReminderText(),'Đã copy lời nhắc tiến độ các khu vực')}
   if(b.id==='cpKPIr'){copy(isFTF()?ftfReminder():kpiReminder(),'Đã copy lời nhắc tiến độ KPI')}
