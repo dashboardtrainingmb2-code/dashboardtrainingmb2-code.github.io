@@ -68,8 +68,8 @@ def build(data, cfg):
         a["n"] += 1; a["t"] += num(g("tg")); a["d"] += num(g("dn")); a["t2"] += num(g("hp")); a["d2"] += num(g("hc"))
         a["late"] += g("st") == "Trễ"; a["none"] += g("st") == "Chưa có"
         if sm: a["st"] += num(g("sg")); a["sa"] += num(g("sa"))
-        if w5: a["wt"] += num(g("wg")); a["wa"] += num(g("p2"))
-        a["sv"] += num(g("sv")); a["l1"] += num(g("l1")); a["p1"] += num(g("p1")); a["l2"] += num(g("l2")); a["p2"] += num(g("p2"))
+        if w5: a["wt"] += num(g("wg")); a["wa"] += num(g("p2")); a["l2"] += num(g("l2")); a["p2"] += num(g("p2"))
+        a["sv"] += num(g("sv")); a["l1"] += num(g("l1")); a["p1"] += num(g("p1"))
         nz = lambda k: tidy(num(g(k))) if g(k) else None
         shops.append([g("id"), g("nm"), key[2], key[0], key[1], g("st"), g("pl"), tidy(num(g("hc"))), nz("sg") if sm else None,
                       tidy(num(g("sa"))) if sm else None, nz("wg") if w5 else None, tidy(num(g("p2"))) if w5 else None,
