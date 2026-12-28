@@ -224,9 +224,14 @@ body.trainer-mode nav a[data-p="caidat"],body.trainer-mode #lockBtn{display:none
 .ldv{min-height:260px;display:grid;place-content:center;justify-items:center;text-align:center;gap:8px}.ldv p{margin:0;color:var(--mut)}.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--g);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 .tc>.row{flex-wrap:nowrap}.tc>.row>div:nth-child(2){flex:1;min-width:0}.tc .pct{flex:none;font-size:18px}
 .regs{font-size:11px;color:var(--mut);margin:-2px 0 10px 30px}
+/* Quyền chỉ xem: Viewer, Sale không xuất và không sao chép dữ liệu */
+body.no-export :is(#cpHR,#cpPG,#cpKPI,#cpKPIr,#h2Rep,#h2Exp,#h2StarExp,#kcExp,#mtXls,#mtCopy,#mtImp,#cpOCS,#addLink,#lN,#lU,[data-dellink],[data-f2x],[data-f2copy],[data-wsx],[data-tolx]),body.no-export nav a[data-p="data"]{display:none!important}
+body.sale-mode nav a[data-p]:not([data-p="home"]):not([data-p="taikhoan"]),body.sale-mode nav .grp{display:none!important}
+@media print{body.no-export *{display:none!important}}
+.pwopt{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;display:grid;gap:10px}.pwopt legend{font-weight:700;padding:0 6px}.pwopt label.o{display:flex;gap:8px;align-items:center;cursor:pointer}.pwopt input:is([type=radio],[type=checkbox]){width:18px!important;height:18px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;flex:none!important;accent-color:var(--g)}.pwopt .pwr .btn{height:auto}.pwopt .pwr{display:flex;gap:8px}.pwopt .pwr input{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-weight:700}
 /* F2F đối tác */
 #f2{--f2g:light-dark(#016C38,#2fa56a);display:grid;gap:14px}
-#wsx,#tolx{--f2g:light-dark(#016C38,#2fa56a);display:grid;gap:14px}#wsx small,#tolx small{color:var(--mut);font-size:11px}#wsx .f2hero small,#tolx .f2hero small{color:#cfe9db}#wsx .f2hero .eb2,#tolx .f2hero .eb2{color:#8fe3b8;font-weight:700;letter-spacing:.06em}.f2t.ws td:first-child{white-space:normal;min-width:230px}
+#wsx,#tolx,#salex{--f2g:light-dark(#016C38,#2fa56a);display:grid;gap:14px}#wsx small,#tolx small,#salex small{color:var(--mut);font-size:11px}#wsx .f2hero small,#tolx .f2hero small{color:#cfe9db}#wsx .f2hero .eb2,#tolx .f2hero .eb2{color:#8fe3b8;font-weight:700;letter-spacing:.06em}.f2t.ws td:first-child{white-space:normal;min-width:230px}
 #f2 small{color:var(--mut);font-size:11px}#f2 svg text{font-size:10px;fill:var(--mut)}
 .f2nav{display:flex;gap:4px;overflow-x:auto;background:var(--g2);padding:6px;border-radius:14px}
 .f2nav button{border:0;background:none;color:#cfe9db;padding:0 14px;min-height:40px;border-radius:10px;font-weight:600;font-size:12px;white-space:nowrap;flex:none}
@@ -340,12 +345,12 @@ const isLocked=()=>store.get('lock',{})[S.month];
 
 /* ---------- KHUNG ---------- */
 const TITLES={home:'Tổng quan',hr:'Tổng quan HR',kpi:'Tiến độ KPI',data50:'DATA S.O',kenh:'Xây kênh',ocs:'Dự án OCS',caidat:'Cài đặt',data:'DATA',morong:'Mở rộng',taikhoan:'Tài khoản'};
-const HERO={home:['Tổng quan hoạt động','Miền Bắc 2 · Dữ liệu cập nhật theo tháng đang xem'],hr:['Tổng quan HR','Gắn kết · Phát triển'],kpi:['Tiến độ KPI','Gắn kết · Phát triển'],data50:['DATA S.O','Gắn kết · Phát triển'],kenh:['Xây kênh Trainer','TikTok của Trainer MB2 · Theo dõi bài đăng, follow, tương tác'],ocs:['Dự án OCS','Đo lường hiệu quả kênh TikTok nhân viên · MB2'],caidat:['Cài đặt','Gắn kết · Phát triển'],data:['Data','Gắn kết · Phát triển'],morong:['Mở rộng','Liên kết hệ thống dashboard khác'],taikhoan:['Account','Gắn kết · Phát triển']};
+const HERO={home:['Tổng quan hoạt động','Miền Bắc 2 · Dữ liệu cập nhật theo tháng đang xem'],hr:['Tổng quan HR','Gắn kết · Phát triển'],kpi:['Tiến độ KPI','Gắn kết · Phát triển'],data50:['DATA S.O','Gắn kết · Phát triển'],kenh:['Xây kênh Trainer','TikTok của Trainer MB2 · Theo dõi bài đăng, follow, tương tác'],ocs:['Dự án OCS','Đo lường hiệu quả kênh TikTok nhân viên · MB2'],caidat:['Cài đặt','Gắn kết · Phát triển'],data:['Data','Gắn kết · Phát triển'],morong:['Mở rộng','Liên kết hệ thống dashboard khác'],taikhoan:['Account','Gắn kết · Phát triển'],sale:['Kết quả của tôi','Kết quả của bạn và PG bạn phụ trách · tháng đang xem']};
 function hero(p,extra=''){const[h,s]=HERO[p];return `<section class="hero"><span class="eb">OPPO TRAINER HUB · MIỀN BẮC 2</span><h2>${h}</h2><p>${s.replace('tháng đang xem','tháng '+S.month+'/2026 đang xem')}</p>${extra}<div class="bots" aria-hidden="true"><img src="img/linh-vat-1.jpg" alt=""><img src="img/linh-vat-2.jpg" alt=""></div></section>`}
 function areaOpts(v,all='Tất cả khu vực'){if(isTrainerMode()){const a=myAreaLabel();return `<option value="${esc(a)}" selected>${esc(a)}</option>`}return `<option value="all">${all}</option>`+AREAS.map(a=>`<option ${a===v?'selected':''}>${esc(a)}</option>`).join('')}
 function trainerOpts(v){return `<option value="all">Tất cả Trainer</option>`+TRAINERS.map(t=>`<option ${t.n===v?'selected':''}>${esc(t.n)}</option>`).join('')}
 
-function strip(){if(LOADING){$('#stripTxt').textContent=LOADERR?'Chưa tải được dữ liệu':'Đang tải dữ liệu…';return}$('#stripTxt').innerHTML=`<b>Tháng ${S.month}/2026</b> — Chiến dịch: <b>${CAMPS.length}</b> · Trainer: <b>${TRAINERS.length}</b>${LIVE?' · <span style="color:var(--mut)">Cập nhật '+esc(lastSync())+'</span>':' · <span class="src demo">Bản mẫu</span>'}`;$('#lockBtn').textContent=isLocked()?'🔒 Đã chốt dữ liệu tháng này':'🔓 Chốt dữ liệu tháng này'}
+function strip(){if(LOADING){$('#stripTxt').textContent=LOADERR?'Chưa tải được dữ liệu':'Đang tải dữ liệu…';return}if(isSale()){$('#stripTxt').innerHTML=`<b>Tháng ${S.month}/2026</b> · PG phụ trách: <b>${LIVE?LIVE.pgs.filter(isOn).length:'—'}</b>`;return}$('#stripTxt').innerHTML=`<b>Tháng ${S.month}/2026</b> — Chiến dịch: <b>${CAMPS.length}</b> · Trainer: <b>${TRAINERS.length}</b>${LIVE?' · <span style="color:var(--mut)">Cập nhật '+esc(lastSync())+'</span>':' · <span class="src demo">Bản mẫu</span>'}`;$('#lockBtn').textContent=isLocked()?'🔒 Đã chốt dữ liệu tháng này':'🔓 Chốt dữ liệu tháng này'}
 
 /* ---------- HOME ---------- */
 function pHome(){
@@ -513,8 +518,8 @@ function pKPI(){
   <section class="card"><div class="head"><h3>Tiến độ ${esc(c)} — Tháng ${S.month}/2026</h3><span class="sp"></span><b>Xem theo:</b><select id="kView" aria-label="Xem theo"><option value="trainer" ${S.kpiView==='trainer'?'selected':''}>Trainer</option><option value="area" ${S.kpiView==='area'?'selected':''}>Khu vực</option></select></div>
   <div class="scroll"><table class="stack">${tbl}</table></div>
   <div class="row" style="font-size:10px;color:var(--mut);margin-top:10px"><span><b style="color:var(--g)">■</b> ≥ 80%</span><span><b style="color:var(--org)">■</b> 50–79%</span><span><b style="color:var(--red)">■</b> &lt; 50%</span></div></section>
-  <section class="card"><h3>Cập nhật kết quả ${esc(c)}</h3><div class="sub">Trainer nhập số đã làm được trong tháng; số target lấy ở Cài đặt → Target.</div>
-  <div class="row"><select id="upTr" aria-label="Trainer">${TRAINERS.map(t=>`<option>${esc(t.n)}</option>`).join('')}</select><input type="number" id="upV1" min="0" placeholder="${u1}" aria-label="${u1}"><input type="number" id="upV2" min="0" placeholder="${u2}" aria-label="${u2}"><button class="btn p" id="upBtn">Cập nhật tiến độ</button></div></section>`}
+  ${isViewer()?'':`<section class="card"><h3>Cập nhật kết quả ${esc(c)}</h3><div class="sub">Trainer nhập số đã làm được trong tháng; số target lấy ở Cài đặt → Target.</div>
+  <div class="row"><select id="upTr" aria-label="Trainer">${TRAINERS.map(t=>`<option>${esc(t.n)}</option>`).join('')}</select><input type="number" id="upV1" min="0" placeholder="${u1}" aria-label="${u1}"><input type="number" id="upV2" min="0" placeholder="${u2}" aria-label="${u2}"><button class="btn p" id="upBtn">Cập nhật tiến độ</button></div></section>`}`}
 
 
 /* ---------- F2F ĐỐI TÁC (Sheet MASTER DATA F2F, đồng bộ bằng GitHub Action) — bố cục theo F2F Control của HO ---------- */
@@ -661,7 +666,7 @@ function tolSum(l,ps){let d=0,k=0;ps.forEach(p=>{const s=tolSt(l,p);if(s!=='no')
 function tolSplit(l,ps,key,h){const g=f2Group(ps,key).map(([nm,x])=>({nm,...tolSum(l,x)})).sort((a,b)=>a.k/a.n-b.k/b.n);
   return `<div class="scroll"><table class="f2t"><thead><tr><th>${h}</th><th>Đã làm</th><th>Đạt 100 điểm</th><th>Chưa làm</th></tr></thead><tbody>${g.map(x=>`<tr><td><b>${esc(x.nm)}</b></td><td class="n"><b>${x.d} / ${x.n}</b>${f2Bar(x.d,x.n,null,'OKA')}<small>${f2Pt(x.d,x.n)}</small></td><td class="n"><b>${x.k} / ${x.n}</b>${f2Bar(x.k,x.n,null,'MWG')}<small>${f2Pt(x.k,x.n)}</small></td><td class="n">${x.n-x.d?`<span class="f2pill o">${x.n-x.d}</span>`:'<span class="f2pill">✓</span>'}</td></tr>`).join('')}</tbody></table></div>`}
 function tolRows(l){const q=norm(TOL.q),o={no:0,fail:1,ok:2};return tolBase().map(p=>({p,s:tolSt(l,p),r:l.res[p.i]})).filter(x=>(TOL.st==='all'||x.s===TOL.st)&&(!q||norm(x.p.n+x.p.tr+x.p.shop).includes(q))).sort((a,b)=>o[a.s]-o[b.s]||(b.r?b.r[3]:0)-(a.r?a.r[3]:0)||a.p.tr.localeCompare(b.p.tr,'vi')||a.p.n.localeCompare(b.p.n,'vi'))}
-function tolUpd(){return isTrainerMode()?'':`<details class="card"><summary><b>Cách cập nhật số mới</b> (1 lần bấm)</summary><ol style="margin:10px 0 0;padding-left:18px;line-height:2"><li>Lần đầu: kéo nút <a class="btn s p" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(TOL_BM)}">⇪ Cập nhật Test Online</a> lên thanh dấu trang của Chrome.</li><li>Mở <a href="https://otraining.io.vn/noibo.html?id=26" target="_blank" rel="noopener">otraining → Nội bộ</a> (đã đăng nhập) và bấm dấu trang đó. Số tự chuyển sang Hub cho tất cả sản phẩm.</li></ol></details>`}
+function tolUpd(){return isTrainerMode()||isViewer()?'':`<details class="card"><summary><b>Cách cập nhật số mới</b> (1 lần bấm)</summary><ol style="margin:10px 0 0;padding-left:18px;line-height:2"><li>Lần đầu: kéo nút <a class="btn s p" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(TOL_BM)}">⇪ Cập nhật Test Online</a> lên thanh dấu trang của Chrome.</li><li>Mở <a href="https://otraining.io.vn/noibo.html?id=26" target="_blank" rel="noopener">otraining → Nội bộ</a> (đã đăng nhập) và bấm dấu trang đó. Số tự chuyển sang Hub cho tất cả sản phẩm.</li></ol></details>`}
 function tolBody(){if(!TOL.d){if(!TOL.err)tolLoad();return `<div class="note">${TOL.err?'Không tải được Test Online: '+esc(TOL.err):'Đang tải kết quả Test Online…'}</div>`}
   if(!TOL.d.les.length)return `<div class="note">Chưa có dữ liệu Test Online theo sản phẩm.</div>${tolUpd()}`;
   const l=tolLes(),all=tolPeople(),ps=tolBase(),s=tolSum(l,ps),rows=tolRows(l),per=20,pages=Math.max(1,Math.ceil(rows.length/per));TOL.pg=Math.min(TOL.pg,pages);
@@ -690,7 +695,7 @@ async function tolExport(){if(!TOL.d||!TOL.d.les.length){toast('Chưa có dữ l
 /* nhận số từ dấu trang chạy trên otraining: chỉ từ đúng cửa sổ đã mở Hub, chỉ Admin được lưu */
 let tolBusy=0;
 addEventListener('message',async e=>{if(e.origin!=='https://otraining.io.vn'||e.source!==window.opener||!e.data||e.data.type!=='mb2-testol'||tolBusy||LOADING||!LIVE)return;tolBusy=1;const back=m=>e.source.postMessage({type:'mb2-testol-ok',...m},e.origin);
-  try{const d=e.data.data;if(isTrainerMode())throw new Error('Chỉ tài khoản Admin được cập nhật.');
+  try{const d=e.data.data;if(ME.role!=='admin')throw new Error('Chỉ tài khoản Admin được cập nhật.');
     if(!Array.isArray(d?.roster)||!Array.isArray(d?.les)||!d.les.length||d.roster.length<100)throw new Error('Dữ liệu nhận được không đủ, giữ số cũ.');
     const o=await sb.from('mb2_media_month').select('data').eq('month','all').eq('key','testol').maybeSingle();if(o.data&&d.roster.length<.5*o.data.data.roster.length)throw new Error('Số nhân sự tụt hơn một nửa, giữ số cũ.');
     const{data:{session}}=await sb.auth.getSession(),{error}=await sb.from('mb2_media_month').upsert({month:'all',key:'testol',data:d,updated_at:new Date().toISOString(),updated_by:session?.user?.email||''});if(error)throw error;
@@ -763,7 +768,7 @@ function kenhRun(host,shadow,kroot){
   async function kenhSSO_(){const s=(await sb?.auth?.getSession())?.data?.session;if(!s?.access_token)return null;return hubApi_('sso',{supabaseToken:s.access_token},true);}
   let session=null,config={regions:[],trainers:[]},hubAuth_=null,hubConfigVersion_=null,hubUsers_=[],hubSiteUrl_='',hubActive_='extensions';
 const $=id=>document.getElementById(id),e_=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function isAdmin(){return session?.role==='admin';}function isTrainer(){return session?.role==='trainer';}function currentTabId_(){return hubActive_;}
+function isAdmin(){return session?.role==='admin';}function isTrainer(){return session?.role==='trainer';}function isHubViewer_(){return session?.role==='viewer';}function currentTabId_(){return hubActive_;}
 function hubNotice_(message,error=false){$('hubStatus').textContent=message;$('hubStatus').classList.toggle('hidden',!message);$('hubStatus').style.color=error?'var(--red)':'var(--green-dark)';}
 function hubSettings_(){
  const base=String(HUB_CONFIG.supabaseUrl||'').replace(/\/$/,''),key=String(HUB_CONFIG.publishableKey||'').trim();let url;
@@ -790,7 +795,7 @@ function hubLogout_(){
 }
 async function hubRefresh_(){
  const out=await hubApi_('me');session=out.viewer;config=out.config;hubConfigVersion_=out.configVersion;
- $('userName').textContent=session.displayName;$('userRole').textContent=isAdmin()?'Admin · Quản lý hệ thống':'Trainer · '+session.region;$('userAvatar').textContent=session.displayName.split(/\s+/).slice(-2).map(x=>x[0]||'').join('').toUpperCase();
+ $('userName').textContent=session.displayName;$('userRole').textContent=isAdmin()?'Admin · Quản lý hệ thống':isHubViewer_()?'Viewer · Chỉ xem':'Trainer · '+session.region;document.querySelector('[data-tab="account"]')?.classList.toggle('hidden',isHubViewer_());$('userAvatar').textContent=session.displayName.split(/\s+/).slice(-2).map(x=>x[0]||'').join('').toUpperCase();
  document.querySelectorAll('[data-admin-only]').forEach(el=>el.classList.toggle('hidden',!isAdmin()));
  if(isAdmin()){const users=await hubApi_('admin_users');hubUsers_=users.users;}
 }
@@ -799,7 +804,7 @@ async function hubEnter_(out){
  $('loginForm').reset();$('bootstrapForm').reset();$('bootstrapForm').classList.add('hidden');$('loginIntro').innerHTML='<h2>Chào mừng trở lại</h2><p class="muted">Đăng nhập tài khoản TrainingMB2 của bạn.</p>';$('loginScreen').classList.add('hidden');$('mainApp').classList.remove('hidden');await hubTab_('extensions');
 }
 async function hubTab_(tab){
- if(!session)return;if(tab==='settings'&&!isAdmin())tab='extensions';hubActive_=tab;hubNotice_('');
+ if(!session)return;if(tab==='settings'&&!isAdmin()||isHubViewer_())tab='extensions';hubActive_=tab;hubNotice_('');
  document.querySelectorAll('.hub-tab').forEach(el=>el.classList.toggle('active',el.id==='tab-'+tab));document.querySelectorAll('[data-tab]').forEach(btn=>btn.classList.toggle('active',btn.dataset.tab===tab));
  $('breadcrumb').textContent={extensions:'Mở rộng / Xây kênh TikTok',settings:'Quản lý / Khu vực & Trainer',account:'Quản lý / Tài khoản'}[tab];
  if(tab==='extensions')await renderChannelTool_();else{await hubRefresh_();if(tab==='settings')hubRenderConfig_();else hubRenderAccounts_();}
@@ -939,12 +944,12 @@ async function channelApi_(action,extra={}){
 }
 function channelInitial_(){
  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[Đđ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
- return (config.trainers||[]).filter(t=>isAdmin()||isTrainer()).map(t=>({...t,id:String(t.id),known:false,connected:false,handle:'',videos:[]}));
+ return (config.trainers||[]).filter(t=>isAdmin()||isTrainer()||isHubViewer_()).map(t=>({...t,id:String(t.id),known:false,connected:false,handle:'',videos:[]}));
 }
 async function renderChannelTool_(){
  const root=document.getElementById('channelTool');if(!root)return;
  const owner=channelOwner_();if(owner!==channelView_.owner){clearTimeout(channelView_.timer);channelView_.data=null;channelView_.owner=owner;channelView_.filters.region='';channelView_.filters.trainer='';channelView_.managementOpen=false;channelView_.busy=false;}
- channelDraw_();if(!isAdmin()&&!isTrainer())return;
+ channelDraw_();if(!isAdmin()&&!isTrainer()&&!isHubViewer_())return;
  const load=++channelView_.load;
  try{
   const status=await channelApi_('status');if(load!==channelView_.load||owner!==channelOwner_())return;channelView_.configured=status.configured;channelView_.sandboxes=status.sandboxes||[];
@@ -964,14 +969,14 @@ async function channelLoad_(draw=true){
 // Date filters are independent from monthly KPI data and never write to KPI records.
 function channelDraw_(){
  const root=document.getElementById('channelTool');if(!root)return;
- if(!isAdmin()&&!isTrainer()){root.innerHTML='<div class="channel-empty">Mục Xây kênh dành cho Admin và Trainer.</div>';return;}
+ if(!isAdmin()&&!isTrainer()&&!isHubViewer_()){root.innerHTML='<div class="channel-empty">Mục Xây kênh dành cho Admin và Trainer.</div>';return;}
  const f=channelView_.filters,list=channelView_.data?.trainers||channelInitial_();let period;
  try{period=ChannelModel.period(f);}catch(e){channelMessage_(e.message,true);return;}
  const regions=[...new Set(list.map(t=>t.region).filter(Boolean))],trainers=list.filter(t=>!f.region||t.region===f.region);
  const selected=trainers.filter(t=>!f.trainer||String(t.id)===f.trainer),report=ChannelModel.report(selected,period),e=channelEscape_,num=channelNumber_;
  const choices=(rows,value)=>rows.map(([v,label])=>`<option value="${e(v)}" ${v===value?'selected':''}>${e(label)}</option>`).join('');
  const videoText=report.totals.known?num(report.totals.actual):'—',pct=report.complete&&report.totals.target?Math.round(report.totals.actual/report.totals.target*1000)/10:null;
- root.innerHTML=`<div class="channel-heading channel-compact-heading"><div><h2>Xây kênh TikTok</h2><p>${channelTargetLabel_()} · Theo dõi tiến độ và tương tác</p></div><div class="channel-heading-actions"><button type="button" class="secondary" data-channel-manage>Quản lý kênh</button><button type="button" class="secondary" id="channelSync" ${channelView_.busy||!channelView_.configured?'disabled':''}>↻ Đồng bộ TikTok</button></div></div>
+ root.innerHTML=`<div class="channel-heading channel-compact-heading"><div><h2>Xây kênh TikTok</h2><p>${channelTargetLabel_()} · Theo dõi tiến độ và tương tác</p></div><div class="channel-heading-actions"><button type="button" class="secondary" data-channel-manage>Quản lý kênh</button><button type="button" class="secondary" id="channelSync" ${isHubViewer_()?'hidden style="display:none"':''} ${channelView_.busy||!channelView_.configured?'disabled':''}>↻ Đồng bộ TikTok</button></div></div>
  ${!channelView_.configured?`<div class="channel-banner"><strong>Chưa cấu hình ứng dụng TikTok.</strong> Admin gán trang cho Trainer, sau đó hoàn tất Login Kit và quyền đọc video để lấy số liệu TikTok API. <button type="button" class="secondary" id="channelSetup">Hướng dẫn kết nối</button></div>`:''}
  <div class="scope-filters so-filter-bar channel-toolbar" aria-label="Bộ lọc tiến độ xây kênh">
   <div class="channel-filter-field channel-filter-period"><span class="scope-label">Xem theo</span><div class="channel-modes" role="group" aria-label="Kỳ báo cáo">${[['week','Tuần'],['month','Tháng'],['range','Khoảng ngày']].map(([v,label])=>`<button type="button" data-channel-mode="${v}" aria-pressed="${f.mode===v}">${label}</button>`).join('')}</div></div>
@@ -1059,7 +1064,7 @@ function channelVideos_(t){
  channelDialog_(t.name+' · Video trong kỳ',t.known?t.videos.map(v=>`<div class="channel-video"><a href="https://www.tiktok.com/@${e(t.handle)}/video/${e(v.id)}" target="_blank" rel="noopener noreferrer">${e(v.title||'Video TikTok')}</a><small>${e(new Date(v.createdAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))} · ♥ ${n(v.likes)} · ↗ ${n(v.shares)} · ${n(v.views)} lượt xem</small></div>`).join('')||'<p class="channel-empty">TikTok xác nhận chưa có video công khai trong kỳ này.</p>':'<p class="channel-empty">Chưa đồng bộ được dữ liệu kênh này.</p>');
 }
 async function channelSync_(force){
- if(channelView_.busy||!channelView_.configured)return;channelView_.busy=true;const owner=channelOwner_();channelDraw_();
+ if(isHubViewer_()||channelView_.busy||!channelView_.configured)return;channelView_.busy=true;const owner=channelOwner_();channelDraw_();
  const visible=(channelView_.data?.trainers||[]).filter(t=>(!channelView_.filters.region||t.region===channelView_.filters.region)&&(!channelView_.filters.trainer||t.id===channelView_.filters.trainer)),list=visible.filter(t=>t.connected&&t.canSync!==false&&t.sandboxReady!==false&&!t.needsSandboxReconnect),readOnly=visible.some(t=>t.connected&&t.canSync===false);
  let done=0,failed=0,pending=0;
  try{
@@ -1352,42 +1357,57 @@ function pMore(){return hero('morong')+`<section class="card"><h3>Liên kết c�
 
 /* ---------- TÀI KHOẢN ---------- */
 /* ---------- PHÂN QUYỀN: gọi Edge Function mb2-accounts, máy chủ tự kiểm tra quyền admin ---------- */
-const ACC={rows:null,err:'',busy:false,me:''},ROLE_N={admin:'Admin',trainer:'Trainer',viewer:'Viewer'},ACC_AREAS=['HA NOI','QUANG NINH','THANH HOA','VINH'];
+const ACC={rows:null,err:'',busy:false,me:''},ROLE_N={admin:'Admin',trainer:'Trainer',sale:'Sale',viewer:'Viewer'},ACC_AREAS=['HA NOI','QUANG NINH','THANH HOA','VINH'];
 async function accCall(action,x={}){const{data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Phiên đăng nhập hết hạn, đăng nhập lại.');
   const res=await fetch(SB_URL+'/functions/v1/mb2-accounts',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({...x,action,token:session.access_token})});
   const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||j.message||'Máy chủ báo lỗi '+res.status);return j}
 async function accLoad(){if(ACC.busy)return;ACC.busy=true;ACC.err='';try{const j=await accCall('list');ACC.rows=j.users;ACC.me=j.me}catch(e){ACC.err=e.message||'Lỗi mạng'}ACC.busy=false;if(location.hash==='#taikhoan')render()}
 function accRows(){const l=(ACC.rows||[]).map(u=>({...u,name:u.name||(u.email===ACC.me?ME.name:'')||u.email})),has=new Set(l.map(u=>norm(u.name)));
-  const o={admin:0,trainer:1,viewer:2};l.sort((a,b)=>o[a.role]-o[b.role]||a.area.localeCompare(b.area)||a.name.localeCompare(b.name,'vi'));
+  const o={admin:0,trainer:1,sale:2,viewer:3};l.sort((a,b)=>o[a.role]-o[b.role]||a.area.localeCompare(b.area)||a.name.localeCompare(b.name,'vi'));
   return l.concat(TRAINERS.filter(t=>!has.has(norm(t.n))).map(t=>({name:t.n,area:ACC_AREAS.find(a=>normArea(a)===normArea(t.a))||'',none:1})))}
 function accCard(){
-  if(!ACC.rows&&!ACC.err&&!ACC.busy)setTimeout(accLoad);
-  const head=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">Phân quyền</h3><span style="flex:1"></span><button class="btn p s" data-acc="new">+ Cấp tài khoản mới</button></div><div class="sub">Admin: toàn quyền · Trainer: chỉ khu vực của mình · Viewer: xem toàn Miền, không sửa</div>`;
+  if(!ACC.rows&&!ACC.err&&!ACC.busy)setTimeout(accLoad);if(!TOL.d&&!TOL.err)setTimeout(tolLoad);
+  const head=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">Phân quyền</h3><span style="flex:1"></span><button class="btn p s" data-acc="new">+ Cấp tài khoản mới</button></div><div class="sub">Admin: toàn quyền · Trainer: chỉ khu vực của mình · Sale: kết quả của mình và PG mình phụ trách · Viewer: xem toàn Miền, không sửa, không xuất dữ liệu</div>`;
   if(ACC.err)return `<section class="card">${head}<div class="note w">Chưa tải được danh sách tài khoản: ${esc(ACC.err)}</div><button class="btn s" data-acc="reload">Tải lại</button></section>`;
   if(!ACC.rows)return `<section class="card">${head}<p role="status">Đang tải danh sách tài khoản…</p></section>`;
   const L=accRows();
   return `<section class="card">${head}<table class="stack"><thead><tr><th>Họ tên</th><th>Quyền</th><th>Khu vực</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${L.map((u,i)=>{const self=u.email===ACC.me,st=u.none?'Chưa có tài khoản':u.locked?'Đã khóa':!u.last?'Chưa đăng nhập lần nào':(u.must?'Chưa đặt mật khẩu riêng':'Đang dùng')+' · vào gần nhất '+new Date(u.last).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
-    return `<tr><td><b>${esc(u.name)}</b>${u.email?`<br><small style="color:var(--mut)">${esc(u.email)}</small>`:''}</td><td>${u.none?'—':`<span class="tag">${ROLE_N[u.role].toUpperCase()}</span>`}</td><td>${u.role==='trainer'||u.none?esc(u.area||'—'):'Toàn Miền'}</td><td${u.locked?' style="color:var(--red)"':''}>${st}</td><td><div style="display:flex;gap:6px;flex-wrap:wrap">${u.none?`<button class="btn p s" data-acc="new" data-i="${i}">Cấp tài khoản</button>`:self?'<small style="color:var(--mut)">Tài khoản của bạn</small>':`<button class="btn s" data-acc="role" data-i="${i}">Đổi quyền</button><button class="btn s" data-acc="pw" data-i="${i}">Cấp lại mật khẩu</button><button class="btn s ${u.locked?'':'d'}" data-acc="lock" data-i="${i}">${u.locked?'Mở khóa':'Khóa'}</button>`}</div></td></tr>`}).join('')}</tbody></table></section>`}
+    return `<tr><td><b>${esc(u.name)}</b>${u.email?`<br><small style="color:var(--mut)">${esc(u.email)}</small>`:''}</td><td>${u.none?'—':`<span class="tag">${ROLE_N[u.role].toUpperCase()}</span>`}</td><td>${u.role==='trainer'||u.none?esc(u.area||'—'):u.role==='sale'?`${esc(u.area||'—')}<br><small style="color:var(--mut)">Sale: ${esc(u.sale||'chưa gán')}</small>`:'Toàn Miền'}</td><td${u.locked?' style="color:var(--red)"':''}>${st}</td><td><div style="display:flex;gap:6px;flex-wrap:wrap">${u.none?`<button class="btn p s" data-acc="new" data-i="${i}">Cấp tài khoản</button>`:self?'<small style="color:var(--mut)">Tài khoản của bạn</small>':`<button class="btn s" data-acc="role" data-i="${i}">Đổi quyền</button><button class="btn s" data-acc="pw" data-i="${i}">Cấp lại mật khẩu</button><button class="btn s ${u.locked?'':'d'}" data-acc="lock" data-i="${i}">${u.locked?'Mở khóa':'Khóa'}</button>`}</div></td></tr>`}).join('')}</tbody></table></section>`}
 function accDlg(title,inner,okText,run){
   $('#dlgIn').innerHTML=`<h3 style="margin-top:0">${esc(title)}</h3><form id="accF" style="display:grid;gap:12px">${inner}<div id="accMsg" role="alert" style="color:var(--red)"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="accNo">Hủy</button><button class="btn p" id="accOk">${esc(okText)}</button></div></form>`;
   if(!$('#dlg').open)$('#dlg').showModal();$('#accNo').onclick=()=>$('#dlg').close();
-  const f=$('#accF'),sync=()=>{const a=f.elements.area;if(a){const t=f.elements.role.value==='trainer';a.disabled=!t;a.required=t;a.closest('label').style.display=t?'grid':'none'}};if(f.elements.role){f.elements.role.onchange=sync;sync()}
+  const f=$('#accF'),sync=()=>{const a=f.elements.area,sl=f.elements.sale;if(a){const v=f.elements.role.value,t=v==='trainer'||v==='sale';a.disabled=!t;a.required=t;a.closest('label').style.display=t?'grid':'none';
+    const on=v==='sale',cur=sl.value||sl.dataset.v||'';sl.disabled=!on;sl.required=on;sl.closest('label').style.display=on?'grid':'none';if(on)sl.innerHTML=accSaleOpts(a.value,cur);
+    $('#accRoleHint').textContent=ACC_HINT[v]}};if(f.elements.role){f.elements.role.onchange=sync;f.elements.area.onchange=sync;sync()}
+  if(f.elements.pwm)accPwBind(f);
   f.onsubmit=async e=>{e.preventDefault();const b=$('#accOk');b.disabled=true;$('#accMsg').textContent='';try{await run(f.elements)}catch(x){const m=$('#accMsg');if(m)m.textContent=x.message||'Lỗi mạng';b.disabled=false}}}
-const accFields=(role,area)=>`<label style="display:grid;gap:4px">Quyền<select name="role">${Object.entries(ROLE_N).map(([k,v])=>`<option value="${k}" ${k===role?'selected':''}>${v}</option>`).join('')}</select></label><label style="display:grid;gap:4px">Khu vực<select name="area"><option value="">Chọn khu vực</option>${ACC_AREAS.map(a=>`<option ${a===area?'selected':''}>${a}</option>`).join('')}</select></label>`;
-function accShowPw(name,email,pw){
-  const msg=`Tài khoản OPPO Trainer Hub MB2\nLink: ${location.origin+location.pathname}\nEmail: ${email}\nMật khẩu tạm: ${pw}\nĐăng nhập lần đầu, hệ thống sẽ yêu cầu đặt mật khẩu riêng.`;
-  $('#dlgIn').innerHTML=`<h3 style="margin-top:0">Mật khẩu tạm của ${esc(name)}</h3><p style="margin:0 0 6px">${esc(email)}</p><div id="accPw" style="font:700 22px ui-monospace,Consolas,monospace;background:var(--soft);border-radius:12px;padding:14px;text-align:center;user-select:all">${esc(pw)}</div><p>Chỉ hiện một lần, đóng lại là không xem được nữa. Gửi riêng cho đúng người.</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="accX">Đóng</button><button class="btn p" id="accCp">Copy tin nhắn gửi trainer</button></div>`;
+const ACC_HINT={admin:'Được sửa mọi dữ liệu và quản lý tài khoản. Chỉ cấp cho người thật sự cần.',trainer:'Chỉ xem dữ liệu khu vực của mình.',sale:'Chỉ xem kết quả của bản thân và của PG mình phụ trách. Không xuất dữ liệu.',viewer:'Xem tất cả dữ liệu toàn Miền. Không sửa, không xuất dữ liệu.'};
+/* tên Sale lấy từ danh sách nhân sự nội bộ và danh sách Sale trên otraining */
+function accSales(area){const n=normArea(area),m=new Map();(LIVE?.pgs||[]).filter(isOn).forEach(p=>{if(p.sale&&normArea(p.area)===n){const k=norm(p.sale),o=m.get(k)||{n:p.sale,c:0};o.c++;m.set(k,o)}});
+  (TOL.d?.roster||[]).forEach(r=>{if(r[2]==='Sale'&&normArea(r[1])===n&&!m.has(norm(r[0])))m.set(norm(r[0]),{n:r[0],c:0})});return[...m.values()].sort((a,b)=>a.n.localeCompare(b.n,'vi'))}
+const accSaleOpts=(area,cur)=>{if(!area)return '<option value="">Chọn khu vực trước</option>';return '<option value="">Chọn tên Sale</option>'+accSales(area).map(x=>`<option value="${esc(x.n)}" ${norm(x.n)===norm(cur)?'selected':''}>${esc(x.n)} (${x.c} PG)</option>`).join('')};
+/* mật khẩu: hệ thống gợi ý hoặc Admin tự đặt */
+function pwSuggest(){const low='abcdefghjkmnpqrstuvwxyz',up='ABCDEFGHJKMNPQRSTUVWXYZ',num='23456789',pick=(s,n)=>{let o='';const lim=256-256%s.length;while(o.length<n){const x=crypto.getRandomValues(new Uint8Array(1))[0];if(x<lim)o+=s[x%s.length]}return o};return `${pick(up,1)}${pick(low,3)}-${pick(num,4)}-${pick(low+num,4)}`}
+const pwBad=v=>v.length<8||new TextEncoder().encode(v).length>72?'Mật khẩu cần từ 8 đến 72 ký tự.':v!==v.trim()?'Mật khẩu không được có khoảng trắng ở đầu hoặc cuối.':!/\p{L}/u.test(v)||!/\d/.test(v)?'Mật khẩu cần có cả chữ và số.':'';
+const accPwFields=()=>`<fieldset class="pwopt"><legend>Mật khẩu</legend><label class="o"><input type="radio" name="pwm" value="auto" checked> Hệ thống gợi ý</label><label class="o"><input type="radio" name="pwm" value="own"> Admin tự đặt</label><div class="pwr"><input name="pw" aria-label="Mật khẩu" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="72"><button type="button" class="btn s" id="pwNew">↻ Gợi ý khác</button></div><div class="sub" id="pwHint" style="margin:0"></div><label class="o"><input type="checkbox" name="pwc" checked> Bắt buộc đổi mật khẩu khi đăng nhập lần đầu</label></fieldset>`;
+function accPwBind(f){const i=f.elements.pw,nw=$('#pwNew'),set=()=>{const own=f.elements.pwm.value==='own';i.readOnly=!own;i.required=own;nw.hidden=own;nw.style.display=own?'none':'';i.value=own?'':pwSuggest();i.placeholder=own?'Nhập mật khẩu muốn đặt':'';$('#pwHint').textContent=own?'Từ 8 ký tự, có cả chữ và số.':'Mật khẩu ngẫu nhiên, mỗi người một mật khẩu riêng.';if(own)i.focus()};
+  f.querySelectorAll('[name=pwm]').forEach(x=>x.onchange=set);nw.onclick=()=>{i.value=pwSuggest()};set()}
+const accPwVal=f=>{const p=f.pw.value,e=pwBad(p);if(e)throw new Error(e);return{password:p,must_change:f.pwc.checked}};
+const accFields=(role,area,sale='')=>`<label style="display:grid;gap:4px">Quyền<select name="role">${Object.entries(ROLE_N).map(([k,v])=>`<option value="${k}" ${k===role?'selected':''}>${v}</option>`).join('')}</select></label><label style="display:grid;gap:4px">Khu vực<select name="area"><option value="">Chọn khu vực</option>${ACC_AREAS.map(a=>`<option ${a===area?'selected':''}>${a}</option>`).join('')}</select></label><label style="display:grid;gap:4px">Tên Sale trong danh sách nhân sự<select name="sale" data-v="${esc(sale)}"></select></label><div class="sub" id="accRoleHint" style="margin:0"></div>`;
+function accShowPw(name,email,pw,must=true){
+  const msg=`Tài khoản OPPO Trainer Hub MB2\nLink: ${location.origin+location.pathname}\nEmail: ${email}\n${must?'Mật khẩu tạm':'Mật khẩu'}: ${pw}${must?'\nĐăng nhập lần đầu, hệ thống sẽ yêu cầu đặt mật khẩu riêng.':''}`;
+  $('#dlgIn').innerHTML=`<h3 style="margin-top:0">${must?'Mật khẩu tạm':'Mật khẩu'} của ${esc(name)}</h3><p style="margin:0 0 6px">${esc(email)}</p><div id="accPw" style="font:700 22px ui-monospace,Consolas,monospace;background:var(--soft);border-radius:12px;padding:14px;text-align:center;user-select:all">${esc(pw)}</div><p>Chỉ hiện một lần, đóng lại là không xem được nữa. Gửi riêng cho đúng người.</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="accX">Đóng</button><button class="btn p" id="accCp">Copy tin nhắn gửi đi</button></div>`;
   if(!$('#dlg').open)$('#dlg').showModal();$('#accX').onclick=()=>$('#dlg').close();$('#accCp').onclick=async()=>{try{await navigator.clipboard.writeText(msg);$('#accCp').textContent='Đã copy ✓'}catch(e){$('#accCp').textContent='Trình duyệt chặn, hãy bôi đen để copy'}}}
 $('#dlg').addEventListener('close',()=>{if($('#accPw'))$('#dlgIn').innerHTML=''});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const k=b.dataset.acc;if(k==='reload'){accLoad();render();return}
   const u=b.dataset.i!=null?accRows()[+b.dataset.i]:null;
-  if(k==='new')accDlg(u?'Cấp tài khoản cho '+u.name:'Cấp tài khoản mới',`<label style="display:grid;gap:4px">Họ tên<input name="fullname" required maxlength="160" value="${esc(u?u.name:'')}"></label><label style="display:grid;gap:4px">Email đăng nhập<input name="email" type="email" required autocomplete="off"></label>${accFields('trainer',u?u.area:'')}`,'Tạo tài khoản',async f=>{const em=f.email.value.trim().toLowerCase(),n=f.fullname.value.trim(),j=await accCall('create',{name:n,email:em,role:f.role.value,area:f.area.value});accShowPw(n,em,j.password);accLoad()});
-  if(k==='role')accDlg('Đổi quyền · '+u.name,accFields(u.role,u.area)+'<div class="sub">Admin được sửa mọi dữ liệu và quản lý tài khoản. Chỉ cấp cho người thật sự cần.</div>','Lưu quyền',async f=>{await accCall('set_role',{email:u.email,name:u.name===u.email?'':u.name,role:f.role.value,area:f.area.value||u.area});$('#dlg').close();toast('Đã đổi quyền cho '+u.name);accLoad()});
-  if(k==='pw')accDlg('Cấp lại mật khẩu · '+u.name,'<p style="margin:0">Mật khẩu hiện tại sẽ hết hiệu lực ngay. Hệ thống tạo mật khẩu tạm mới và yêu cầu đặt mật khẩu riêng ở lần đăng nhập tới.</p>','Tạo mật khẩu mới',async()=>{const j=await accCall('reset_password',{email:u.email});accShowPw(u.name,u.email,j.password);accLoad()});
+  if(k==='new')accDlg(u?'Cấp tài khoản cho '+u.name:'Cấp tài khoản mới',`<label style="display:grid;gap:4px">Họ tên<input name="fullname" required maxlength="160" value="${esc(u?u.name:'')}"></label><label style="display:grid;gap:4px">Email đăng nhập<input name="email" type="email" required autocomplete="off"></label>${accFields('trainer',u?u.area:'')}${accPwFields()}`,'Tạo tài khoản',async f=>{const w=accPwVal(f),em=f.email.value.trim().toLowerCase(),n=f.fullname.value.trim(),j=await accCall('create',{name:n,email:em,role:f.role.value,area:f.area.value,sale:f.sale.value,...w});accShowPw(n,em,j.password,w.must_change);accLoad()});
+  if(k==='role')accDlg('Đổi quyền · '+u.name,accFields(u.role,u.area,u.sale),'Lưu quyền',async f=>{await accCall('set_role',{email:u.email,name:u.name===u.email?'':u.name,role:f.role.value,area:f.area.value||u.area,sale:f.sale.value});$('#dlg').close();toast('Đã đổi quyền cho '+u.name);accLoad()});
+  if(k==='pw')accDlg('Cấp lại mật khẩu · '+u.name,'<p style="margin:0">Mật khẩu hiện tại sẽ hết hiệu lực ngay khi bấm Cấp mật khẩu.</p>'+accPwFields(),'Cấp mật khẩu',async f=>{const w=accPwVal(f),j=await accCall('reset_password',{email:u.email,...w});accShowPw(u.name,u.email,j.password,w.must_change);accLoad()});
   if(k==='lock')accDlg((u.locked?'Mở khóa · ':'Khóa · ')+u.name,`<p style="margin:0">${u.locked?'Tài khoản đăng nhập lại được với mật khẩu cũ.':'Tài khoản không đăng nhập được nữa. Nếu đang mở Hub, phiên hiện tại có thể còn tối đa khoảng 1 giờ.'}</p>`,u.locked?'Mở khóa':'Khóa tài khoản',async()=>{await accCall('set_locked',{email:u.email,locked:!u.locked});$('#dlg').close();toast(u.locked?'Đã mở khóa':'Đã khóa tài khoản');accLoad()});
 });
 function pAcc(){const r=rng(3);
-  if(LIVE&&ME.role!=='admin')return hero('taikhoan')+`<section class="card"><h3>Tài khoản của bạn</h3><p><b>${esc(ME.name||'')}</b> · ${ROLE_N[ME.role]||'Viewer'}${ME.area?' · '+esc(myAreaLabel()):''}</p><div class="sub">Quên mật khẩu hoặc cần đổi quyền, liên hệ Admin MB2.</div></section>`;
+  if(LIVE&&ME.role!=='admin')return hero('taikhoan')+`<section class="card"><h3>Tài khoản của bạn</h3><p><b>${esc(ME.name||'')}</b> · ${ROLE_N[ME.role]||'Viewer'}${ME.area?' · '+esc(myAreaLabel()):''}</p><div class="sub">${ACC_HINT[ME.role]||''} Quên mật khẩu hoặc cần đổi quyền, liên hệ Admin MB2.</div></section>`;
   return hero('taikhoan')+(LIVE?accCard():'')+`<div class="two">${LIVE?'':`<section class="card"><h3>Phân quyền</h3><div class="sub">Admin: toàn quyền · Trainer: nhập tiến độ của mình · Viewer: chỉ xem</div><ul class="list"><li><div class="av">AD</div><span><b>Admin MB2</b><br><small style="color:var(--mut)">Quản lý training</small></span><span class="tag">ADMIN</span></li>${TRAINERS.map(t=>`<li><div class="av">${esc(initials(t.n))}</div><span><b>${esc(t.n)}</b><br><small style="color:var(--mut)">${esc(t.a)}</small></span><span class="tag" style="background:var(--soft2)">TRAINER</span></li>`).join('')}</ul></section>`}
   <section class="card"><h3>Xếp hạng số lượt đăng nhập — ${TRAINERS.length} Trainer</h3><div class="sub">Tháng ${S.month}/2026 (số liệu mẫu)</div><table class="stack"><thead><tr><th>#</th><th>Trainer</th><th>Lượt đăng nhập</th></tr></thead><tbody>${TRAINERS.map(t=>({n:t.n,v:5+(r()*60|0)})).sort((a,b)=>b.v-a.v).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td class="n">${x.v}</td></tr>`).join('')}</tbody></table></section></div>`}
 
@@ -1397,6 +1417,9 @@ const SB_URL='https://vznmndhevporybwsgznn.supabase.co',SB_KEY='sb_publishable_s
 let LIVE=null,sb=null,ME={role:'admin',area:null};const MANUAL_CAMPS=CAMPS;
 function normArea(s){return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/gi,'').toUpperCase()}
 function isViewer(){return ME.role==='viewer'}
+function isSale(){return ME.role==='sale'}
+function noExport(){return isViewer()||isSale()}
+function roleTag(){return isTrainerMode()?'TRAINER · '+myAreaLabel():isSale()?'SALE'+(ME.area?' · '+myAreaLabel():''):isViewer()?'VIEWER':'ADMIN'}
 function isTrainerMode(){return ME.role==='trainer'&&!!ME.area}
 function myAreaLabel(){if(!ME.area)return null;const n=normArea(ME.area);return AREAS.find(a=>normArea(a)===n)||ME.area}
 function areaEq(a,n){if(a==null||a==='')return false;const x=normArea(a);return x===n||x.includes(n)||n.includes(x)}
@@ -1427,14 +1450,15 @@ function applyLive(){mergeTrainers();
   CAMPS=[...monthCamps(),...lc];
 }
 async function fetchLive(){
-  try{const{data:{session}}=await sb.auth.getSession();const email=(session?.user?.email||'').toLowerCase();if(email){const ac=await sb.from('mb2_access').select('role,area,name').eq('email',email).maybeSingle();if(!ac.error&&ac.data&&ac.data.role==='trainer'&&ac.data.area)ME={role:'trainer',area:ac.data.area,name:ac.data.name||email};else{const ad=await sb.from('mb2_admins').select('email').eq('email',email).maybeSingle(),isA=!ad.error&&!!ad.data;ME={role:isA?'admin':'viewer',area:null,name:(ac.data&&ac.data.name)||(isA?'Admin MB2':email)}}}}catch(e){ME={role:'viewer',area:null}}
+  try{const{data:{session}}=await sb.auth.getSession();const email=(session?.user?.email||'').toLowerCase();if(email){const ac=await sb.from('mb2_access').select('*').eq('email',email).maybeSingle();if(!ac.error&&ac.data&&ac.data.role==='trainer'&&ac.data.area)ME={role:'trainer',area:ac.data.area,name:ac.data.name||email};else if(!ac.error&&ac.data&&ac.data.role==='sale')ME={role:'sale',area:ac.data.area,name:ac.data.name||email};else{const ad=await sb.from('mb2_admins').select('email').eq('email',email).maybeSingle(),isA=!ad.error&&!!ad.data;ME={role:isA?'admin':'viewer',area:null,name:(ac.data&&ac.data.name)||(isA?'Admin MB2':email)}}}}catch(e){ME={role:'viewer',area:null}}
+  if(isSale())return saleFetch();
   const qAll=async t=>{let out=[];for(let i=0;i<50000;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break}return out};
   const q=async(t,o)=>{let r=sb.from(t).select('*');if(o)r=r.order(o,{ascending:false});const{data,error}=await r.limit(5000);if(error)throw error;return data||[]};
   const [trainers,programs,area,staff,hr,tests,targets,logs]=await Promise.all([q('mb2_trainers'),q('mb2_media_programs','end_date'),q('mb2_media_area'),qAll('mb2_media_staff'),q('mb2_hr_monthly'),q('mb2_test_online'),q('mb2_kpi_target'),q('mb2_sync_log','ran_at')]);
   const [pr,mr,kc,oc,op,ot]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000),sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000),sb.from('mb2_ocs').select('*').limit(5000),sb.from('mb2_ocs_progress').select('*').limit(5000),sb.from('mb2_ocs_tabs_scoped').select('*').limit(5000)]);
   LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[]),ocs:oc.error?[]:(oc.data||[]),ocsp:op.error?[]:(op.data||[]),ocst:ot.error?[]:(ot.data||[])};scopeLive();applyLive();
   try{await mtLoad()}catch(e){MCFG_OK=false}
-  if(MCFG_OK){const sc=MCFG.all?.camps;if(Array.isArray(sc)){MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...sc);store.set('camps',MANUAL_CAMPS)}else if(MANUAL_CAMPS.length)campSync(true);applyLive()}
+  if(MCFG_OK){const sc=MCFG.all?.camps;if(Array.isArray(sc)){MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...sc);store.set('camps',MANUAL_CAMPS)}else if(MANUAL_CAMPS.length&&!noExport())campSync(true);applyLive()}
 }
 async function campSync(quiet){if(!sb||!LIVE){if(!quiet)toast('Đang ở bản mẫu — chỉ lưu trên máy này');return}
   const{data:{session}}=await sb.auth.getSession(),by=session?.user?.email||'',data=MANUAL_CAMPS.map(campNorm);
@@ -1467,7 +1491,7 @@ function pMediaLive(){
 function pTestLive(){const t=LIVE.tests;return `<section class="card"><h3>Học online theo chuyên đề ${badge(1,'ERP')}</h3><div class="sub">PGPB · cột Đạt = Tổng − Fail</div><div class="scroll"><table class="stack"><thead><tr><th>Chuyên đề</th><th>Tổng</th><th>Fail</th><th>Đạt</th></tr></thead><tbody>${t.map(x=>`<tr><td><b>${esc(x.topic)}</b></td><td class="n">${x.learn_total??'—'}</td><td class="n">${x.learn_fail??'—'}</td><td>${pbar((x.learn_total||0)-(x.learn_fail||0),x.learn_total||0)}</td></tr>`).join('')}</tbody></table></div></section>`}
 const ERP_BM=String.raw`javascript:(()=>{const T=[...document.querySelectorAll('table')],d=t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.trim().replace(/\s+/g,' '))),t0=T.find(t=>/^Khu v/.test(t.rows[0]?.cells[0]?.textContent.trim()||''));if(!t0){alert('Mở trang ERP Trainer leader details rồi bấm lại');return}const h=d(t0),mo=h[0].slice(1).map(x=>+x.replace(/\D/g,'')),y=new Date().getFullYear(),cm=String(new Date().getMonth()+1).padStart(2,'0'),out={hr:[],tests:[]};h.slice(2).forEach(r=>{const k=r[0]==='Tổng số'?'Tổng số PGPB':r[0];r.slice(1).forEach((v,i)=>{const n=parseInt(v);if(!isNaN(n))out.hr.push({month:y+'-'+String(mo[i]).padStart(2,'0'),area:'MB2',metric:k,value:n})})});const ns=[...document.querySelectorAll('*')].find(e=>/^\s*NHÂN SỰ\s*$/.test(e.textContent));if(ns){const L=ns.parentElement.innerText.split('\n').map(s=>s.trim()).filter(Boolean);for(let i=0;i<L.length-1;i++){if(/:$/.test(L[i])&&/^\d+$/.test(L[i+1])){const k=L[i].replace(/:$/,'');out.hr.push({month:y+'-'+cm,area:'MB2',metric:'Nhân sự: '+(k==='Total'?'Tổng nhân sự':k.charAt(0)+k.slice(1).toLowerCase()),value:+L[i+1]})}}}const tt=T.find(t=>/CHUYÊN ĐỀ/.test(t.rows[0]?.textContent||''));if(tt)d(tt).slice(3).forEach(r=>{if(r[0])out.tests.push({topic:r[0],learn_total:parseInt(r[1])||null,learn_fail:parseInt(r[2])||null,test_total:parseInt(r[4])||null,test_fail:parseInt(r[5])||null})});navigator.clipboard.writeText(JSON.stringify(out)).then(()=>alert('Đã sao chép '+out.hr.length+' chỉ số ERP. Mở Dashboard → DATA → dán vào ô Đồng bộ ERP'))})()`;
 function erpSection(){
-  if(isTrainerMode())return '';
+  if(isTrainerMode()||isViewer())return '';
   return `<section class="card"><h3>Đồng bộ ERP OPPO ${badge(1,'ERP')}</h3><div class="sub">ERP có mã CAPTCHA nên không tự đồng bộ được. Mỗi tuần làm 3 bước, khoảng 30 giây:</div>
   <ol style="margin:0 0 12px;padding-left:18px;line-height:2"><li>Lần đầu: kéo nút <a class="btn s p" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(ERP_BM)}">⇪ Lấy số liệu ERP</a> lên thanh dấu trang (bookmark) của Chrome.</li><li>Mở <a href="https://center.erp-portal.vn/bi/trainer-leader-details" target="_blank" rel="noopener">ERP → Trainer leader details</a>, bấm dấu trang vừa lưu.</li><li>Quay lại đây, dán vào ô dưới và bấm Lưu.</li></ol>
   <textarea id="erpJson" rows="4" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px monospace;background:var(--card);color:var(--ink)" placeholder='{"hr":[...],"tests":[...]}' aria-label="Dữ liệu ERP"></textarea>
@@ -1486,7 +1510,7 @@ function pgList(){
 const isOn=p=>!/nghỉ|nghi|off/i.test(p.status||'');
 const starStr=n=>`<span class="stars">${'★'.repeat(n||0)}<span style="color:var(--line)">${'★'.repeat(5-(n||0))}</span></span>`;
 async function loadXLSX(){if(window.XLSX)return window.XLSX;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Không tải được thư viện Excel'));document.head.appendChild(s)});return window.XLSX}
-async function saveXLSX(sheets,file){const X=await loadXLSX(),wb=X.utils.book_new();sheets.forEach(([n,rows])=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map(()=>({wch:18}));X.utils.book_append_sheet(wb,ws,n.slice(0,31))});X.writeFile(wb,file)}
+async function saveXLSX(sheets,file){if(noExport())throw new Error(NOEXP);const X=await loadXLSX(),wb=X.utils.book_new();sheets.forEach(([n,rows])=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map(()=>({wch:18}));X.utils.book_append_sheet(wb,ws,n.slice(0,31))});X.writeFile(wb,file)}
 const COLS=[['code','CODE'],['name','Họ và tên'],['area','Khu vực'],['shop','Shop'],['channel','Kênh'],['shop_size','Size shop'],['seniority','Thâm niên (tháng)'],['stars','Sao'],['trainer','Trainer'],['sale','Sale'],['status','Trạng thái']];
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
 function colKey(h){const n=norm(h);if(!n)return null;
@@ -1618,7 +1642,7 @@ function pHR2(){
     ${tl.length?`<div class="scroll"><table class="stack h2t"><thead><tr>${COLS.map(([,l])=>`<th>${l.replace(' (tháng)','')}</th>`).join('')}<th></th></tr></thead><tbody>${tl.slice((S.pg-1)*per,S.pg*per).map(rowHTML).join('')}</tbody></table></div>
     <div class="pager">${[...new Set([1,S.pg-2,S.pg-1,S.pg,S.pg+1,S.pg+2,pages])].filter(i=>i>=1&&i<=pages).sort((a,b)=>a-b).map(i=>`<button class="${i===S.pg?'on':''}" data-pg="${i}" aria-label="Trang ${i}">${i}</button>`).join('')}</div>`:'<div class="note">Không có PG phù hợp bộ lọc.</div>'}</section>`;
   return hero('hr')+`<div class="head"><div><h3 style="font-size:20px;color:var(--g)">TỔNG QUAN HR</h3><div class="sub">Nhân sự, tỉ lệ on/off, so sánh các hãng — phân bổ theo Trainer và khu vực</div></div><span class="sp"></span><button class="btn p" id="h2Rep">⬇ Xuất báo cáo tháng</button></div>
-  <div class="tabs"><button class="tab on" data-hr="nb">Nhân sự nội bộ</button><button class="tab" data-hr="hang">Nhân sự các hãng</button></div>`+filt+sub+body+imp+tbl}
+  <div class="tabs"><button class="tab on" data-hr="nb">Nhân sự nội bộ</button><button class="tab" data-hr="hang">Nhân sự các hãng</button></div>`+filt+sub+body+(isViewer()?'':imp)+tbl}
 async function h2Upsert(rows){
   if(!LIVE){const L=pgList();rows.forEach(r=>{const i=L.findIndex(p=>p.code===r.code);if(i>=0)L[i]={...L[i],...r};else L.unshift(r)});return}
   const ts=new Date().toISOString();for(let i=0;i<rows.length;i+=500){const{error}=await sb.from('mb2_pg_staff').upsert(rows.slice(i,i+500).map(r=>({...r,updated_at:ts})));if(error)throw error}
@@ -1720,7 +1744,7 @@ function mtCompute(p){
 function mtSnapPrev(p){const sn=MCFG[mkey()]?.snaps||{},cur=ymdOfTs(LIVE.staff.find(x=>x.campaign_type===p.campaign_type&&x.program_id===p.program_id)?.updated_at);
   const d=Object.keys(sn).filter(x=>x<cur&&sn[x][pkey(p)]).sort().pop();return d?{d,v:sn[d][pkey(p)]}:null}
 async function mtSaveSnaps(){
-  if(!MCFG_OK||!LIVE)return;const mk=mkey();if(MT_SNAPPED[mk])return;MT_SNAPPED[mk]=1;
+  if(!MCFG_OK||!LIVE||noExport())return;const mk=mkey();if(MT_SNAPPED[mk])return;MT_SNAPPED[mk]=1;
   const sn=structuredClone(MCFG[mk]?.snaps||{});let ch=false;
   mtPrograms().forEach(p=>{const c=mtCompute(p),d=ymdOfTs(c.upd);if(!d)return;const v={tot:c.tot.ok,done:c.tot.done,a:Object.fromEntries(c.A.map(x=>[x.a,x.ok])),t:Object.fromEntries(c.T.map(x=>[x.n,x.ok]))};
     sn[d]=sn[d]||{};if(JSON.stringify(sn[d][pkey(p)])!==JSON.stringify(v)){sn[d][pkey(p)]=v;ch=true}});
@@ -1888,15 +1912,59 @@ $('#app').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
   if(id==='mtFile'&&e.target.files[0]){mtImport(e.target.files[0]);e.target.value=''}});
 $('#app').addEventListener('input',e=>{if(e.target.id==='mtQ'){S.mtQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#mtQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}});
 
+/* ---------- TRANG CỦA SALE: máy chủ chỉ trả về số của bản thân sale và PG sale phụ trách (hàm mb2_sale_data) ---------- */
+Object.assign(S,{slTab:'me',slQ:'',slLes:'',slP:''});
+let SALE=null;
+async function saleFetch(){const{data,error}=await sb.rpc('mb2_sale_data');if(error)throw new Error(/chua duoc gan/i.test(error.message)?'Tài khoản chưa được gán đúng tên Sale. Liên hệ Admin MB2.':error.message);
+  SALE=data;LIVE={trainers:[],programs:data.programs||[],area:[],staff:data.staff||[],hr:[],tests:[],targets:[],logs:[],pgs:data.pgs||[],market:[],kc:[],ocs:[],ocsp:[],ocst:[]};
+  MCFG={};Object.entries(data.cfg||{}).forEach(([m,p])=>{MCFG[m]={cfg:{programs:p}}});Object.entries(data.demo||{}).forEach(([m,d])=>{(MCFG[m]=MCFG[m]||{}).demo=d});MCFG_OK=true}
+const slTol=r=>!r?['Chưa làm','r']:r[1]>0?['Đạt 100','']:['Chưa đạt 100','o'],slPill=([t,c])=>`<span class="f2pill ${c}">${esc(t)}</span>`;
+const slShop=p=>p.shop?(SALE.ftf?.shops||[]).find(x=>norm(x.name)===norm(p.shop)):null,slFtf=x=>!x?'<span style="color:var(--mut)">—</span>':slPill([x.status==='Chưa có'?'Chưa có lịch':x.status,x.status==='Done'?'':x.status==='Trễ'?'r':'g']);
+function pSale(){
+  if(!SALE)return '';const D=SALE,on=LIVE.pgs.filter(isOn),T=D.tol||{},les=T.les||[],mapped=new Set(T.codes||[]),L=les.find(x=>String(x.lid)===S.slLes)||les[0];
+  const onM=on.filter(p=>mapped.has(String(p.code))),okN=L?onM.filter(p=>L.pg[p.code]?.[1]>0).length:0,g2=on.filter(p=>(p.stars||0)>=2).length;
+  const F=D.ftf,inF=F&&(F.start||'').slice(0,7)<=mkey()&&(F.end||'9').slice(0,7)>=mkey(),shops=inF?F.shops||[]:[],done=shops.filter(x=>x.status==='Done').length;
+  const onC=new Set(on.map(p=>String(p.code))),M=mtPrograms().map(mtCompute).map(c=>{const rows=c.rows.filter(r=>onC.has(r.code));return{...c,rows,ok:rows.reduce((a,r)=>a+Math.min(r.ok,c.k),0),t:rows.length*c.k}}).filter(c=>c.rows.length);
+  const mOk=M.reduce((a,c)=>a+c.ok,0),mT=M.reduce((a,c)=>a+c.t,0),st=(h,v,s,c='var(--g)')=>`<div class="st"><div class="h">${h}</div><div class="v" style="color:${c}">${v}</div><div class="h">${s}</div></div>`,pc=(a,b)=>b?col(a/b*100):'var(--mut)';
+  const card=(h,sub,b,x='')=>`<section class="card"><div class="head"><div><h3>${h}</h3>${sub?`<div class="sub">${sub}</div>`:''}</div><span class="sp"></span>${x}</div>${b}</section>`,tb=(h,rows,empty)=>rows.length?`<div class="scroll"><table class="stack"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<div class="note">${empty}</div>`;
+  /* bản thân */
+  const mine=les.filter(l=>l.me),mOk100=mine.filter(l=>l.me[1]>0).length,my=(D.myStaff||[]).map(x=>({x,p:mtPrograms().find(p=>p.campaign_type===x.campaign_type&&p.program_id===x.program_id)})).filter(x=>x.p);
+  const self=card('Kết quả của bạn',T.me?`Test Online: đã làm <b>${mine.length}/${les.length}</b> bài · đạt 100 điểm <b>${mOk100}/${les.length}</b> bài`:'',
+    (T.me?tb(['Bài test','Chiến dịch','Số lần làm','Điểm TB','Kết quả'],les.map(l=>[`<b>${esc(l.name)}</b>`,`<small>${esc(l.camp)}</small>`,l.me?l.me[0]:'—',l.me?f2N(l.me[2]):'—',slPill(slTol(l.me))]),'Chưa có bài test.'):'<div class="note">Chưa tìm thấy bạn trong danh sách Sale đang làm trên otraining nên chưa có kết quả Test Online.</div>')
+    +(my.length?'<h3 style="margin:16px 0 8px">Truyền thông</h3>'+tb(['Chương trình','Đã nộp','Clip đúng','Lượt xem'],my.map(({x,p})=>[`<b>${esc(p.program_name)}</b>`,x.submitted||0,x.approved||0,f2N(x.views)]),''):''));
+  /* PG */
+  const q=norm(S.slQ),hit=(...a)=>!q||norm(a.join(' ')).includes(q),find=`<input type="search" id="slQ" placeholder="Tìm tên, mã, shop…" value="${esc(S.slQ)}" aria-label="Tìm PG">`;
+  const P=M.find(c=>pkey(c.p)===S.slP)||M[0];let body;
+  if(S.slTab==='me')body=self;
+  else if(S.slTab==='test'){const o={r:0,o:1,'':2};body=!L?'<div class="note">Chưa có dữ liệu Test Online.</div>':card('Test Online của PG',`Đạt 100 điểm: <b>${okN}/${onM.length}</b> PG${on.length-onM.length?` · ${on.length-onM.length} PG chưa khớp được với otraining`:''}`,
+    tb(['PG','Shop','Số lần làm','Số lần 100 điểm','Điểm TB','Kết quả'],on.filter(p=>hit(p.name,p.code,p.shop)).map(p=>({p,m:mapped.has(String(p.code)),r:L.pg[p.code]})).sort((a,b)=>(a.m?o[slTol(a.r)[1]]:3)-(b.m?o[slTol(b.r)[1]]:3)||a.p.name.localeCompare(b.p.name,'vi')).map(({p,m,r})=>[`<b>${esc(p.name)}</b>`,esc(p.shop||'—'),r?r[0]:'—',r?r[1]:'—',r?f2N(r[2]):'—',m?slPill(slTol(r)):slPill(['Chưa khớp otraining','g'])]),'Không có PG phù hợp.'),
+    `<select id="slLes" aria-label="Bài test">${les.map(l=>`<option value="${esc(l.lid)}" ${l===L?'selected':''}>${esc(l.name)} (${esc(l.camp)})</option>`).join('')}</select>${find}`)}
+  else if(S.slTab==='tt')body=!P?`<div class="note">Tháng ${S.month}/2026 chưa có chương trình truyền thông nào của PG bạn phụ trách.</div>`:card('Truyền thông của PG',`${ddmm(P.range.from)} – ${ddmm(P.range.to)} · ${P.time.st} · chuẩn ${P.k} clip đúng/PG · <b>${P.rows.filter(r=>r.done).length}/${P.rows.length}</b> PG đã đủ`,
+    tb(['PG','Shop','Clip đúng','Bị loại','Lượt xem','Kết quả'],P.rows.filter(r=>hit(r.name,r.code,r.shop)).sort((a,b)=>a.done-b.done||a.ok-b.ok||a.name.localeCompare(b.name,'vi')).map(r=>[`<b>${esc(r.name)}</b>`,esc(r.shop||'—'),`${r.ok}/${P.k}`,r.rej||0,f2N(r.views),slPill(r.done?['Đã đủ','']:['Chưa đủ',r.ok?'o':'r'])]),'Không có PG phù hợp.'),
+    `<select id="slP" aria-label="Chương trình">${M.map(c=>`<option value="${esc(pkey(c.p))}" ${c===P?'selected':''}>${esc(c.p.program_name)}</option>`).join('')}</select>${find}`);
+  else if(S.slTab==='ftf')body=!inF?`<div class="note">Chưa có dữ liệu FTF tháng ${S.month}/2026.</div>`:card('FTF tại shop có PG',`${esc(F.name)} · Done <b>${done}/${shops.length}</b> shop · chỉ gồm shop khớp tên với danh sách nhân sự`,
+    tb(['Shop','Kênh','Trainer','Lịch','HR check-in','F2F'],shops.filter(x=>hit(x.id,x.name,x.trainer)).sort((a,b)=>(a.status==='Done')-(b.status==='Done')||a.name.localeCompare(b.name,'vi')).map(x=>[`<b>${esc(x.name)}</b>`,esc(x.ch),esc(x.trainer),x.plan?fmtD(x.plan).slice(0,5):'—',x.hc||0,slFtf(x)]),'Chưa có shop nào khớp.'),find);
+  else body=card('PG bạn phụ trách',`${on.length} PG đang làm`,tb(['PG','Shop','Trainer','Sao','Thâm niên',L?'Test '+esc(L.name):'Test Online','Truyền thông tháng','FTF tại shop'],on.filter(p=>hit(p.name,p.code,p.shop,p.trainer)).map(p=>{const c=String(p.code),x=M.map(m=>[m,m.rows.find(r=>r.code===c)]).filter(y=>y[1]),a=x.reduce((s,[m,r])=>s+Math.min(r.ok,m.k),0),t=x.reduce((s,[m])=>s+m.k,0);
+    return[`<b>${esc(p.name)}</b><br><small>${esc(p.code)}</small>`,esc(p.shop||'—'),esc(p.trainer||'—'),starStr(p.stars),`${p.seniority??0} tháng`,!L?'—':mapped.has(c)?slPill(slTol(L.pg[c])):slPill(['Chưa khớp otraining','g']),t?`<b style="color:${pc(a,t)}">${a}/${t}</b> clip`:'—',inF?slFtf(slShop(p)):'—']}),'Chưa có PG nào được gán cho bạn trong danh sách nhân sự.'),find);
+  return hero('sale')+`<div id="salex"><div class="stats">${st('PG ĐANG PHỤ TRÁCH',on.length,`${g2} PG từ 2★ trở lên`)}${st('TEST ONLINE CỦA BẠN',T.me?`${mOk100}/${les.length}`:'—','bài đạt 100 điểm',T.me?pc(mOk100,les.length):'var(--mut)')}${st('TEST ONLINE CỦA PG',L?`${okN}/${onM.length}`:'—',L?'đạt 100 · '+esc(L.name):'Chưa có số',pc(okN,onM.length))}${st('TRUYỀN THÔNG CỦA PG',mT?`${mOk}/${mT}`:'—',mT?'clip đúng tháng '+S.month:'Chưa có số',pc(mOk,mT))}${st('FTF TẠI SHOP CÓ PG',shops.length?`${done}/${shops.length}`:'—',shops.length?'shop đã Done':'Chưa có số',pc(done,shops.length))}</div>
+  <div class="tabs">${[['me','Của tôi'],['pg','PG của tôi'],['test','Test Online'],['tt','Truyền thông'],['ftf','FTF tại shop']].map(([k,l])=>`<button class="tab ${S.slTab===k?'on':''}" data-sl="${k}">${l}</button>`).join('')}</div>${body}
+  <div class="sub">KPI Coaching, Workshop đối tác và OCS hiện chỉ có số theo Trainer hoặc khu vực, chưa tách theo từng PG nên không hiển thị ở đây.${T.at?' Test Online cập nhật '+new Date(T.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})+'.':''}</div></div>`}
+$('#app').addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(b){S.slTab=b.dataset.sl;S.slQ='';render()}});
+$('#app').addEventListener('change',e=>{if(e.target.id==='slLes'){S.slLes=e.target.value;render()}if(e.target.id==='slP'){S.slP=e.target.value;render()}});
+const slFind=e=>{if(e.target.id==='slQ'&&!e.isComposing){S.slQ=e.target.value;const pos=e.target.selectionStart;render();const i=$('#slQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}};
+$('#app').addEventListener('input',slFind);$('#app').addEventListener('compositionend',slFind);
+
 const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;if(S.kpiMain==='Truyền thông')return h0.split('<div class="note">Chiến dịch')[0].replace(/<div class="utabs">[\s\S]*?<\/div>\s*$/,'')+pMediaMonth();if(S.kpiSub==='Test Online')return h0.split('<div class="note">Chiến dịch')[0]+tolSection()+(LIVE.tests.length?pTestLive():'');if(S.kpiMain==='Nội bộ'&&S.kpiSub==='PGs Dev')return h0.split('<div class="note">Chiến dịch')[0]+kcSection();if(isFTF())return h0.split('<div class="note">Chiến dịch')[0]+ftfSection();if(isWS())return h0.split('<div class="note">Chiến dịch')[0]+wsSection();return h0.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,ocs:pOCS,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
 /* Chưa có dữ liệu thật thì hiện "Đang tải", không hiện số mẫu. Trang Xây kênh có nguồn riêng nên không phải chờ. */
 let LOADING=!!window.supabase,LOADERR='';
 function loadView(){return LOADERR?`<section class="card ldv"><h3>Chưa tải được dữ liệu</h3><p>${esc(LOADERR)}</p><button class="btn p" id="ldRetry">Tải lại</button></section>`:`<section class="card ldv" role="status"><i class="spin" aria-hidden="true"></i><h3>Đang tải dữ liệu…</h3><p>Thường mất khoảng 10–15 giây.</p></section>`}
 async function liveBoot(){LOADING=true;LOADERR='';render();try{await fetchLive();LOADING=false}catch(e){LOADERR=e.message||'Lỗi mạng'}load();render()}
 document.addEventListener('click',e=>{if(e.target.id==='ldRetry')liveBoot()});
-function render(){if(isTrainerMode()){const a=myAreaLabel();S.area=a;S.hrArea=a;}document.body.classList.toggle('trainer-mode',isTrainerMode()||isViewer());try{const nm=ME.name||(isTrainerMode()?myAreaLabel():'Admin MB2');$('#whoName').textContent=LOADING?'Đang tải…':nm;$('#whoTag').textContent=LOADING?'':isTrainerMode()?('TRAINER · '+myAreaLabel()):isViewer()?'VIEWER':'ADMIN';$('#whoAv').textContent=LOADING?'…':initials(nm)}catch(e){}let p=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';if((isTrainerMode()||isViewer())&&p==='caidat')p='home';$('#app').innerHTML=LOADING&&p!=='kenh'?loadView():PAGES[p]();$('#pageTitle').textContent=TITLES[p];document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));strip();$('#nav').classList.remove('open');if(p==='kenh')kenhMount()}
+function render(){if(isTrainerMode()){const a=myAreaLabel();S.area=a;S.hrArea=a;}document.body.classList.toggle('trainer-mode',isTrainerMode()||noExport());document.body.classList.toggle('no-export',noExport());document.body.classList.toggle('sale-mode',isSale());try{const nm=ME.name||(isTrainerMode()?myAreaLabel():'Admin MB2');$('#whoName').textContent=LOADING?'Đang tải…':nm;$('#whoTag').textContent=LOADING?'':roleTag();$('#whoAv').textContent=LOADING?'…':initials(nm);$('nav .me b').textContent=LOADING?'…':nm;$('nav .me small').textContent=LOADING?'':ME.role==='admin'?'Admin · Toàn quyền':roleTag();$('nav .me .av').textContent=LOADING?'…':initials(nm)}catch(e){}let p=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';if((isTrainerMode()||noExport())&&p==='caidat'||noExport()&&p==='data'||isSale()&&p!=='taikhoan')p='home';$('#app').innerHTML=LOADING&&p!=='kenh'?loadView():(isSale()&&p==='home'?pSale:PAGES[p])();$('#pageTitle').textContent=isSale()&&p==='home'?'Kết quả của tôi':TITLES[p];document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));strip();$('#nav').classList.remove('open');if(p==='kenh')kenhMount()}
 const toTSV=(h,rows)=>[h,...rows].map(r=>r.map(v=>String(v).replace(/\t|\n/g,' ')).join('\t')).join('\n');
-async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Trình duyệt chặn sao chép')}}
+const NOEXP='Tài khoản này chỉ xem, không xuất dữ liệu.';
+document.addEventListener('copy',e=>{if(LIVE&&noExport()&&!e.composedPath()[0]?.matches?.('input')){e.preventDefault();toast(NOEXP)}});
+async function copy(txt,msg){if(noExport()){toast(NOEXP);return}try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Trình duyệt chặn sao chép')}}
 function saveAll(){store.set('areas2',AREAS);store.set('trainers2',TRAINERS);store.set('camps',MANUAL_CAMPS);store.set('links',LINKS)}
 function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){f+='"';i++}else if(ch==='"')q=false;else f+=ch}else if(ch==='"')q=true;else if(ch===','||ch===';'||ch==='\t'){row.push(f);f=''}else if(ch==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(ch!=='\r')f+=ch}if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(Boolean))}
 
@@ -1973,7 +2041,7 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!sb){$
 $('#forgotBtn').addEventListener('click',async()=>{const em=$('#lgEmail').value.trim();if(!em){$('#lgMsg').textContent='Nhập email trước, rồi bấm lại.';return}if(!sb)return;const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$('#lgMsg').textContent=error?'Không gửi được: '+error.message:'Đã gửi email đặt mật khẩu. Mở email và bấm vào link.'});
 $('#pwForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('#pw1').value,b=$('#pw2').value;if(a!==b){$('#pwMsg').textContent='Hai mật khẩu không khớp.';return}$('#pwMsg').textContent='Đang lưu…';const{error}=await sb.auth.updateUser({password:a,data:{must_change:false}});if(error){$('#pwMsg').textContent='Lỗi: '+error.message;return}$('#pw1').value=$('#pw2').value='';$('#login').hidden=true;toast('Đã lưu mật khẩu');await liveBoot()});
 $('#demoBtn').addEventListener('click',()=>{$('#login').hidden=true;LOADING=false;render()});
-$('#logoutBtn').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();location.reload()});
+$('#logoutBtn').addEventListener('click',async()=>{try{localStorage.removeItem('trainer_hub_session')}catch(e){}if(sb)await sb.auth.signOut();location.reload()});
 load();render();boot();
 }
 
