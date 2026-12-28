@@ -1399,17 +1399,34 @@ function accShowPw(name,email,pw,must=true){
   $('#dlgIn').innerHTML=`<h3 style="margin-top:0">${must?'Mật khẩu tạm':'Mật khẩu'} của ${esc(name)}</h3><p style="margin:0 0 6px">${esc(email)}</p><div id="accPw" style="font:700 22px ui-monospace,Consolas,monospace;background:var(--soft);border-radius:12px;padding:14px;text-align:center;user-select:all">${esc(pw)}</div><p>Chỉ hiện một lần, đóng lại là không xem được nữa. Gửi riêng cho đúng người.</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="accX">Đóng</button><button class="btn p" id="accCp">Copy tin nhắn gửi đi</button></div>`;
   if(!$('#dlg').open)$('#dlg').showModal();$('#accX').onclick=()=>$('#dlg').close();$('#accCp').onclick=async()=>{try{await navigator.clipboard.writeText(msg);$('#accCp').textContent='Đã copy ✓'}catch(e){$('#accCp').textContent='Trình duyệt chặn, hãy bôi đen để copy'}}}
 $('#dlg').addEventListener('close',()=>{if($('#accPw'))$('#dlgIn').innerHTML=''});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const k=b.dataset.acc;if(k==='reload'){accLoad();render();return}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const k=b.dataset.acc;if(k==='reload'){accLoad();render();return}if(k==='lgn'){LGN.month='';render();return}
   const u=b.dataset.i!=null?accRows()[+b.dataset.i]:null;
   if(k==='new')accDlg(u?'Cấp tài khoản cho '+u.name:'Cấp tài khoản mới',`<label style="display:grid;gap:4px">Họ tên<input name="fullname" required maxlength="160" value="${esc(u?u.name:'')}"></label><label style="display:grid;gap:4px">Email đăng nhập<input name="email" type="email" required autocomplete="off"></label>${accFields('trainer',u?u.area:'')}${accPwFields()}`,'Tạo tài khoản',async f=>{const w=accPwVal(f),em=f.email.value.trim().toLowerCase(),n=f.fullname.value.trim(),j=await accCall('create',{name:n,email:em,role:f.role.value,area:f.area.value,sale:f.sale.value,...w});accShowPw(n,em,j.password,w.must_change);accLoad()});
   if(k==='role')accDlg('Đổi quyền · '+u.name,accFields(u.role,u.area,u.sale),'Lưu quyền',async f=>{await accCall('set_role',{email:u.email,name:u.name===u.email?'':u.name,role:f.role.value,area:f.area.value||u.area,sale:f.sale.value});$('#dlg').close();toast('Đã đổi quyền cho '+u.name);accLoad()});
   if(k==='pw')accDlg('Cấp lại mật khẩu · '+u.name,'<p style="margin:0">Mật khẩu hiện tại sẽ hết hiệu lực ngay khi bấm Cấp mật khẩu.</p>'+accPwFields(),'Cấp mật khẩu',async f=>{const w=accPwVal(f),j=await accCall('reset_password',{email:u.email,...w});accShowPw(u.name,u.email,j.password,w.must_change);accLoad()});
   if(k==='lock')accDlg((u.locked?'Mở khóa · ':'Khóa · ')+u.name,`<p style="margin:0">${u.locked?'Tài khoản đăng nhập lại được với mật khẩu cũ.':'Tài khoản không đăng nhập được nữa. Nếu đang mở Hub, phiên hiện tại có thể còn tối đa khoảng 1 giờ.'}</p>`,u.locked?'Mở khóa':'Khóa tài khoản',async()=>{await accCall('set_locked',{email:u.email,locked:!u.locked});$('#dlg').close();toast(u.locked?'Đã mở khóa':'Đã khóa tài khoản');accLoad()});
 });
+/* ---------- LƯỢT ĐĂNG NHẬP: máy chủ ghi và đếm, 30 phút tính một lượt ---------- */
+const LGN={sent:false,month:'',rows:null,err:''};
+function lgnLog(){if(LGN.sent||!sb)return;LGN.sent=true;sb.rpc('mb2_log_login').then(({error})=>{if(error)console.warn('Không ghi được lượt đăng nhập:',error.message);else LGN.month=''},()=>{})}
+async function lgnLoad(m){LGN.month=m;LGN.rows=null;LGN.err='';let rows=null,err='';try{const{data,error}=await sb.rpc('mb2_login_counts',{p_month:m});if(error)throw error;rows=data||[]}catch(e){err=e.message||'Lỗi mạng'}
+  if(LGN.month!==m)return;LGN.rows=rows;LGN.err=err;if(location.hash==='#taikhoan'&&!$('#dlg').open)render()}
+function lgnCard(r){
+  const card=(sub,body)=>`<section class="card"><h3>Xếp hạng số lượt đăng nhập — ${TRAINERS.length} Trainer</h3><div class="sub">Tháng ${S.month}/2026 ${sub}</div>${body}</section>`;
+  let cnt;
+  if(!LIVE)cnt=()=>5+(r()*60|0);
+  else{const m=mkey(),sub='· bắt đầu đếm từ 28/12/2026 · mở lại trong 30 phút không tính thêm';
+    if(LGN.month!==m)setTimeout(()=>{if(LGN.month!==m)lgnLoad(m)});
+    if(LGN.month===m&&LGN.err)return card(sub,`<div class="note w">Chưa tải được lượt đăng nhập: ${esc(LGN.err)}</div><button class="btn s" data-acc="lgn">Tải lại</button>`);
+    if(LGN.month!==m||!LGN.rows)return card(sub,'<p role="status">Đang tải lượt đăng nhập…</p>');
+    const c=new Map();LGN.rows.forEach(x=>{const k=norm(x.name);c.set(k,(c.get(k)||0)+Number(x.n))});cnt=t=>c.get(norm(t.n))||0;
+    return card(sub,lgnTable(cnt))}
+  return card('(số liệu mẫu)',lgnTable(cnt))}
+const lgnTable=cnt=>`<table class="stack"><thead><tr><th>#</th><th>Trainer</th><th>Lượt đăng nhập</th></tr></thead><tbody>${TRAINERS.map(t=>({n:t.n,v:cnt(t)})).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,'vi')).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td class="n">${x.v}</td></tr>`).join('')}</tbody></table>`;
 function pAcc(){const r=rng(3);
   if(LIVE&&ME.role!=='admin')return hero('taikhoan')+`<section class="card"><h3>Tài khoản của bạn</h3><p><b>${esc(ME.name||'')}</b> · ${ROLE_N[ME.role]||'Viewer'}${ME.area?' · '+esc(myAreaLabel()):''}</p><div class="sub">${ACC_HINT[ME.role]||''} Quên mật khẩu hoặc cần đổi quyền, liên hệ Admin MB2.</div></section>`;
   return hero('taikhoan')+(LIVE?accCard():'')+`<div class="two">${LIVE?'':`<section class="card"><h3>Phân quyền</h3><div class="sub">Admin: toàn quyền · Trainer: nhập tiến độ của mình · Viewer: chỉ xem</div><ul class="list"><li><div class="av">AD</div><span><b>Admin MB2</b><br><small style="color:var(--mut)">Quản lý training</small></span><span class="tag">ADMIN</span></li>${TRAINERS.map(t=>`<li><div class="av">${esc(initials(t.n))}</div><span><b>${esc(t.n)}</b><br><small style="color:var(--mut)">${esc(t.a)}</small></span><span class="tag" style="background:var(--soft2)">TRAINER</span></li>`).join('')}</ul></section>`}
-  <section class="card"><h3>Xếp hạng số lượt đăng nhập — ${TRAINERS.length} Trainer</h3><div class="sub">Tháng ${S.month}/2026 (số liệu mẫu)</div><table class="stack"><thead><tr><th>#</th><th>Trainer</th><th>Lượt đăng nhập</th></tr></thead><tbody>${TRAINERS.map(t=>({n:t.n,v:5+(r()*60|0)})).sort((a,b)=>b.v-a.v).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td class="n">${x.v}</td></tr>`).join('')}</tbody></table></section></div>`}
+  ${lgnCard(r)}</div>`}
 
 
 /* ---------- DỮ LIỆU THẬT (Supabase) ---------- */
@@ -1958,7 +1975,7 @@ const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;if(S
 /* Chưa có dữ liệu thật thì hiện "Đang tải", không hiện số mẫu. Trang Xây kênh có nguồn riêng nên không phải chờ. */
 let LOADING=!!window.supabase,LOADERR='';
 function loadView(){return LOADERR?`<section class="card ldv"><h3>Chưa tải được dữ liệu</h3><p>${esc(LOADERR)}</p><button class="btn p" id="ldRetry">Tải lại</button></section>`:`<section class="card ldv" role="status"><i class="spin" aria-hidden="true"></i><h3>Đang tải dữ liệu…</h3><p>Thường mất khoảng 10–15 giây.</p></section>`}
-async function liveBoot(){LOADING=true;LOADERR='';render();try{await fetchLive();LOADING=false}catch(e){LOADERR=e.message||'Lỗi mạng'}load();render()}
+async function liveBoot(){lgnLog();LOADING=true;LOADERR='';render();try{await fetchLive();LOADING=false}catch(e){LOADERR=e.message||'Lỗi mạng'}load();render()}
 document.addEventListener('click',e=>{if(e.target.id==='ldRetry')liveBoot()});
 function render(){if(isTrainerMode()){const a=myAreaLabel();S.area=a;S.hrArea=a;}document.body.classList.toggle('trainer-mode',isTrainerMode()||noExport());document.body.classList.toggle('no-export',noExport());document.body.classList.toggle('sale-mode',isSale());try{const nm=ME.name||(isTrainerMode()?myAreaLabel():'Admin MB2');$('#whoName').textContent=LOADING?'Đang tải…':nm;$('#whoTag').textContent=LOADING?'':roleTag();$('#whoAv').textContent=LOADING?'…':initials(nm);$('nav .me b').textContent=LOADING?'…':nm;$('nav .me small').textContent=LOADING?'':ME.role==='admin'?'Admin · Toàn quyền':roleTag();$('nav .me .av').textContent=LOADING?'…':initials(nm)}catch(e){}let p=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';if((isTrainerMode()||noExport())&&p==='caidat'||noExport()&&p==='data'||isSale()&&p!=='taikhoan')p='home';$('#app').innerHTML=LOADING&&p!=='kenh'?loadView():(isSale()&&p==='home'?pSale:PAGES[p])();$('#pageTitle').textContent=isSale()&&p==='home'?'Kết quả của tôi':TITLES[p];document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));strip();$('#nav').classList.remove('open');if(p==='kenh')kenhMount()}
 const toTSV=(h,rows)=>[h,...rows].map(r=>r.map(v=>String(v).replace(/\t|\n/g,' ')).join('\t')).join('\n');
