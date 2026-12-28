@@ -1,0 +1,29 @@
+name: Đồng bộ Workshop đối tác từ otraining
+
+on:
+  schedule:
+    - cron: "37 22 * * *"   # 5h37 sáng giờ VN
+    - cron: "37 4 * * *"    # 11h37 trưa
+    - cron: "37 10 * * *"   # 17h37 chiều
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/sync_workshop.py, .github/workflows/sync-workshop.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python scripts/sync_workshop.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

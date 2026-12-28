@@ -225,6 +225,7 @@ body.trainer-mode nav a[data-p="caidat"],body.trainer-mode #lockBtn{display:none
 .regs{font-size:11px;color:var(--mut);margin:-2px 0 10px 30px}
 /* F2F đối tác */
 #f2{--f2g:light-dark(#016C38,#2fa56a);display:grid;gap:14px}
+#wsx{--f2g:light-dark(#016C38,#2fa56a);display:grid;gap:14px}#wsx small{color:var(--mut);font-size:11px}#wsx .f2hero small{color:#cfe9db}#wsx .f2hero .eb2{color:#8fe3b8;font-weight:700;letter-spacing:.06em}.f2t.ws td:first-child{white-space:normal;min-width:230px}
 #f2 small{color:var(--mut);font-size:11px}#f2 svg text{font-size:10px;fill:var(--mut)}
 .f2nav{display:flex;gap:4px;overflow-x:auto;background:var(--g2);padding:6px;border-radius:14px}
 .f2nav button{border:0;background:none;color:#cfe9db;padding:0 14px;min-height:40px;border-radius:10px;font-weight:600;font-size:12px;white-space:nowrap;flex:none}
@@ -377,7 +378,7 @@ function pHome(){
   <div class="mini"><div><b>${CAMPS.length}</b><span>Chiến dịch</span></div><div><b>${running}</b><span>Đang diễn ra</span></div><div><b style="color:var(--org)">${soon}</b><span>Đến hạn ≤ 3 ngày</span></div><div><b>${nos}</b><span>Chưa rõ lịch</span></div></div>
   <div class="chips">${[['all','Tất cả',CAMPS.length],['Nội bộ','Nội bộ',cnt('Nội bộ')],['Đối tác','Đối tác',cnt('Đối tác')],['Truyền thông','Truyền thông',cnt('Truyền thông')]].map(([v,l,n])=>`<button class="chip ${S.camType===v?'on':''}" data-cam="${v}">${l} ${n}</button>`).join('')}<span style="margin-left:auto;font-size:10px;color:var(--mut);align-self:center">${today&&today<=D?'● Hôm nay '+today+'/'+S.month+'/2026':''}</span></div>
   <div class="scroll"><div class="gantt"><div class="gr hd"><div>Chiến dịch / Hạng mục</div><div>Bắt đầu → Deadline</div><div>Theo lịch</div><div>${dayHd}</div></div>${rows}</div></div>
-  <div class="sub" style="margin-top:10px">${HS?'Tiến độ lấy từ số thật: KPI Coaching, FTF và clip đúng trên otraining. Chiến dịch chưa nối được dữ liệu ghi "Chưa có số".':'Tiến độ = trung bình tiến độ các Trainer theo hạng mục của chiến dịch.'} Thêm/sửa chiến dịch ở Cài đặt → Chiến dịch.</div></section>
+  <div class="sub" style="margin-top:10px">${HS?'Tiến độ lấy từ số thật: KPI Coaching, FTF, lớp Workshop đối tác và clip đúng trên otraining. Chiến dịch chưa nối được dữ liệu ghi "Chưa có số".':'Tiến độ = trung bình tiến độ các Trainer theo hạng mục của chiến dịch.'} Thêm/sửa chiến dịch ở Cài đặt → Chiến dịch.</div></section>
   <div class="bn" style="background:linear-gradient(90deg,var(--soft),light-dark(#dff1e7,#183a29));--c:#bfe3cd"><h3>Olie đồng hành cùng Trainer</h3><p>Quản lý hiệu suất và phát triển đội ngũ mỗi ngày.</p></div>
   <div class="bn2"><div class="bn" style="background:light-dark(#efe9fb,#251f3a);--c:#d6cbf5"><h3>Chinh phục KPI</h3><p>Theo dõi mục tiêu và tiến độ.</p></div><div class="bn" style="background:light-dark(#fdeee6,#3a2418);--c:#f6c6ad"><h3>Cùng nhau bứt phá</h3><p>Gắn kết và lan tỏa năng lượng.</p></div></div>
   <div class="stats six">
@@ -420,10 +421,10 @@ function hScore(area,tr){const inA=a=>area==='all'||areaEq(a,normArea(area)),isT
   const D=ftfData(),fr=D?D.rows.filter(x=>f2Mine(x)&&inA(x.area)&&isT(x.trainer)):[],fk=fr.length?f2Def(()=>f2KPI(D,fr)):null;
   const md=hMedia().map(c=>{const l=tr?(c.cf.targetBy==='trainer'?c.T:[]).filter(x=>isT(x.n)):c.A.filter(x=>inA(x.a)),t=l.reduce((a,x)=>a+(x.t||0),0),ok=l.reduce((a,x)=>a+x.ok,0);return{c,t,ok}}).filter(x=>x.t>0),mt=md.reduce((a,x)=>a+x.t,0);
   const g={'Nội bộ':nb,'Đối tác':fk?fk.k:null,'Truyền thông':mt?md.reduce((a,x)=>a+Math.min(x.ok,x.t),0)/mt*100:null},v=HGRP.map(x=>g[x]).filter(x=>x!=null);
-  return{g,k:v.length?v.reduce((a,x)=>a+x,0)/v.length:null,kc,fr,fk,md}}
+  return{g,k:v.length?v.reduce((a,x)=>a+x,0)/v.length:null,kc,fr,fk,md,ws:tr?[]:(wsCamps()[0]?.rows||[]).filter(r=>wsMine(r)&&(area==='all'||r.areas.some(inA)))}}
 const h1=v=>v==null?'—':f2N(Math.round(v*10)/10)+'%',hBar=v=>`<div class="bar"><i style="width:${Math.min(100,v||0)}%;background:${col(v||0)}"></i></div>`;
 function hSub(g,x){return g==='Nội bộ'?(x.kc.length?`${x.kc.reduce((a,r)=>a+Math.min(+r.new_actual||0,+r.new_target||0)+Math.min(+r.zero_actual||0,+r.zero_target||0),0)}/${x.kc.reduce((a,r)=>a+(+r.new_target||0)+(+r.zero_target||0),0)} PG coaching`:''):g==='Đối tác'?(x.fr.length?`${f2N(x.fr.reduce((a,r)=>a+r.d,0))}/${f2N(x.fr.reduce((a,r)=>a+r.t,0))} shop F2F`:''):x.md.length?`${f2N(x.md.reduce((a,m)=>a+Math.min(m.ok,m.t),0))}/${f2N(x.md.reduce((a,m)=>a+m.t,0))} clip`:''}
-function hCamp(c,x){if(c.pk){const m=x.md.find(y=>pkey(y.c.p)===c.pk);return m?m.ok/m.t*100:null}if(c.t==='Đối tác'&&c.c==='FTF')return x.fr.length?f2P(x.fr.reduce((a,r)=>a+r.d,0),x.fr.reduce((a,r)=>a+r.t,0)):null;if(c.t==='Nội bộ'&&c.c==='PGs Dev')return x.g['Nội bộ'];return null}
+function hCamp(c,x){if(c.pk){const m=x.md.find(y=>pkey(y.c.p)===c.pk);return m?m.ok/m.t*100:null}if(c.t==='Đối tác'&&c.c==='FTF')return x.fr.length?f2P(x.fr.reduce((a,r)=>a+r.d,0),x.fr.reduce((a,r)=>a+r.t,0)):null;if(c.t==='Đối tác'&&c.c==='Workshop/Hub'){const w=wsSum(x.ws);return w.n?f2P(w.d,w.n):null}if(c.t==='Nội bộ'&&c.c==='PGs Dev')return x.g['Nội bộ'];return null}
 function hDetail(n){const t=TRAINERS.find(x=>x.n===n),x=hScore('all',n),R=[];
   x.kc.forEach(k=>{if(+k.new_target)R.push(['Nội bộ','Coaching PG mới',pbar(+k.new_actual,+k.new_target)]);R.push(['Nội bộ','Coaching PG 0–1★',pbar(+k.zero_actual,+k.zero_target)])});
   if(x.fk){const D=ftfData();f2Def(()=>f2Cells(D,x.fr)).filter(c=>c.t).forEach(c=>R.push(['Đối tác',`${c.ch} · ${c.m.name}`,pbar(c.a,c.t)+(c.need?`<small style="color:var(--red)">Cần thêm ${f2N(c.need)} ${c.m.unit} để đạt mốc</small>`:'')]))}
@@ -599,6 +600,49 @@ document.addEventListener('compositionend',e=>{if(e.target.matches&&e.target.mat
 async function ftfExport(){const D=ftfData();if(!D){toast('Chưa có dữ liệu FTF');return}const rows=f2Rows(D),ms=f2Ms(D);
   try{if(F2.tab==='shop'&&F2.sh)await saveXLSX([['Chi tiet shop',[['Mã shop','Tên shop','Kênh','Khu vực','Trainer','F2F','Ngày plan','HR check-in','Tư vấn mẫu','Target tư vấn mẫu','Test Watch5','Target Watch5','HR khảo sát'],...f2ShopRows().map(r=>[r.id,r.name,r.ch,r.area,r.trainer,r.status,r.plan,r.hc,r.sa??'',r.st??'',r.wa??'',r.wt??'',r.sv])]]],'FTF_ChiTietShop_MB2.xlsx');
   else{const L=[];rows.forEach(r=>D.modules.forEach(m=>{const s=f2Std(m,r.ch,f2MsDate(D));if(s==null)return;const[a,t]=f2Val(m,r),tg=Math.ceil(t*s-1e-9);L.push([r.trainer,r.area,r.ch,m.name,m.unit,a,t,f2P(a,t),tg,Math.max(0,tg-a)])}));await saveXLSX([['Tien do',[['Trainer','Khu vực','Kênh','Hạng mục','Đơn vị','Đã làm','Target chiến dịch','Tỷ lệ (%)',ms.n,'Còn thiếu'],...L]],['KPI Trainer',[['Trainer','KPI (/100)',ms.n],...f2Group(rows,'trainer').map(([n,rs])=>[n,Math.round((f2KPI(D,rs).k||0)*10)/10,D.source_at])]]],`TienDo_FTF_MB2_T${S.month}-2026.xlsx`)}toast('Đã xuất file Excel')}catch(e){toast(e.message)}}
+
+/* ---------- WORKSHOP ĐỐI TÁC (otraining, đồng bộ bằng GitHub Action) ---------- */
+const isWS=()=>!!LIVE&&S.kpiMain==='Đối tác'&&S.kpiSub==='Workshop/Hub';
+const WS={camp:'',ch:'all',area:'all',st:'all'};
+/* chiến dịch có lớp trong tháng đang xem; hiện trọn chiến dịch kể cả lớp sang tháng sau */
+function wsCamps(){const m=mkey();return(MCFG.all?.ws?.camps||[]).filter(c=>c.rows.some(r=>r.date.slice(0,7)===m)).sort((a,b)=>b.id-a.id)}
+const wsCamp=()=>{const l=wsCamps();return l.find(c=>String(c.id)===WS.camp)||l[0]||null};
+const wsMine=r=>!isTrainerMode()||r.areas.some(a=>areaEq(a,normArea(ME.area)));
+const wsSt=r=>r.status==='Done'?'done':/cancel|hủy|huỷ/i.test(r.status)?'off':r.date<f2Today()?'late':'plan';
+const WSL={done:['Hoàn thành',''],plan:['Sắp tới','g'],late:['Trễ, chưa chốt','r'],off:['Đã hủy','o']};
+const wsAll=()=>{const c=wsCamp();return c?c.rows.filter(wsMine):[]};
+const wsRows=()=>wsAll().filter(r=>(WS.ch==='all'||r.ch.includes(WS.ch))&&(WS.area==='all'||r.areas.includes(WS.area))&&(WS.st==='all'||wsSt(r)===WS.st));
+function wsSum(l){const v=l.filter(r=>wsSt(r)!=='off'),d=v.filter(r=>wsSt(r)==='done'),s=(a,k)=>a.reduce((x,r)=>x+(r[k]||0),0),q=d.filter(r=>r.score!=null&&r.sv),n=s(q,'sv');return{n:v.length,d:d.length,late:v.filter(r=>wsSt(r)==='late').length,plan:v.filter(r=>wsSt(r)==='plan').length,a:s(d,'a'),t:s(d,'t'),tAll:s(v,'t'),sv:s(d,'sv'),score:n?q.reduce((x,r)=>x+r.score*r.sv,0)/n:null}}
+const wsLow=l=>l.filter(r=>wsSt(r)==='done'&&r.a&&r.sv<r.a*.5);
+const wsBar=(a,t)=>`<div class="f2b"><i style="width:${Math.min(100,f2P(a,t))}%;background:${t&&a<t?'var(--org)':'var(--f2g)'}"></i></div>`;
+const wsWhen=r=>`${fmtD(r.date).slice(0,5)}${r.time?' · '+r.time:''}`;
+const wsScore=v=>v==null?'—':v.toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:2});
+function wsGroup(l,k,h){const names=[...new Set(l.flatMap(r=>r[k]))].sort((a,b)=>a.localeCompare(b,'vi'));
+  return `<div class="scroll"><table class="f2t"><thead><tr><th>${h}</th><th>Lớp hoàn thành</th><th>Học viên / Target</th><th>Khảo sát</th><th>Điểm</th></tr></thead><tbody>${names.map(n=>{const s=wsSum(l.filter(r=>r[k].includes(n)));return `<tr><td><b>${esc(n)}</b></td><td class="n"><b>${s.d} / ${s.n}</b>${f2Bar(s.d,s.n,null,'MWG')}</td><td class="n">${s.d?`<b>${f2N(s.a)} / ${f2N(s.t)}</b>${wsBar(s.a,s.t)}<small>${f2Pt(s.a,s.t)}</small>`:'—'}</td><td class="n">${s.a?f2Pt(s.sv,s.a):'—'}</td><td class="n">${wsScore(s.score)}</td></tr>`}).join('')}</tbody></table></div>`}
+function wsBody(){const C=wsCamps(),c=wsCamp();if(!c)return `<div class="note">Chưa có lớp workshop đối tác nào trong tháng ${S.month}/2026.</div>`;
+  const all=wsAll(),l=wsRows(),s=wsSum(l),up=l.filter(r=>['plan','late'].includes(wsSt(r))),low=wsLow(l),sorted=[...up,...l.filter(r=>!up.includes(r)).reverse()];
+  const o=(k,x)=>x.map(([a,b])=>`<option value="${esc(a)}" ${a===WS[k]?'selected':''}>${esc(b)}</option>`).join(''),sel=(k,n,x)=>`<label>${n}<select data-wss="${k}">${o(k,x)}</select></label>`,uq=k=>[...new Set(all.flatMap(r=>r[k]))].sort((a,b)=>a.localeCompare(b,'vi')).map(x=>[x,x]);
+  const kp=(a,b,d)=>`<div><small>${a}</small><b>${b}</b><small>${d}</small></div>`,at=new Date(MCFG.all.ws.at),multi=k=>l.some(r=>r[k].length>1);
+  return `<div class="note" style="margin:0">${badge(1,'otraining')} <b>${esc(c.name)}</b> · Số liệu lúc <b>${at.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}</b> · <a href="https://otraining.io.vn/doitac_workshop.html?id=${c.id}" target="_blank" rel="noopener">Mở trang otraining ↗</a></div>
+  <section class="card f2f">${C.length>1?`<label>Chiến dịch<select data-wss="camp">${C.map(x=>`<option value="${x.id}" ${x===c?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}${sel('ch','Kênh',[['all','Tất cả'],...uq('ch')])}${isTrainerMode()?'':sel('area','Khu vực',[['all','Tất cả'],...uq('areas')])}${sel('st','Trạng thái',[['all','Tất cả'],...Object.entries(WSL).filter(([k])=>all.some(r=>wsSt(r)===k)).map(([k,v])=>[k,v[0]])])}<button class="btn" data-wsr>Đặt lại</button></section>
+  ${!l.length?'<div class="note">Không có lớp nào khớp bộ lọc.</div>':`<section class="f2hero"><div><small class="eb2">${esc(WS.area!=='all'?WS.area:isTrainerMode()?myAreaLabel():'MB2')} / ${esc(WS.ch==='all'?'TẤT CẢ KÊNH':WS.ch)}</small><h3>Lớp workshop đã hoàn thành</h3><div class="big">${s.d} <span>/ ${s.n} lớp</span></div><div class="f2b"><i style="width:${f2P(s.d,s.n)}%"></i></div><p><b>${f2Pt(s.d,s.n)}</b> · còn ${s.plan} lớp sắp tới${s.late?`, ${s.late} lớp trễ`:''}</p></div><div class="kp">${kp('Học viên tham dự',f2N(s.a),`/ ${f2N(s.t)} target lớp đã xong${s.t?` (${f2Pt(s.a,s.t)})`:''}`)}${kp('Target cả chiến dịch',f2N(s.tAll),'học viên, gồm lớp sắp tới')}${kp('Đã làm khảo sát',f2N(s.sv),s.a?`${f2Pt(s.sv,s.a)} người tham dự`:'chưa có người tham dự')}${kp('Điểm khảo sát',wsScore(s.score),'/ 5, theo số người khảo sát')}</div></section>
+  <div class="two">${f2Card('Lớp sắp tới',up.length?`${up.length} lớp chưa hoàn thành`:'',up.map(r=>`<div class="f2w"><div><b>${wsWhen(r)} · ${esc(r.ch.join(', '))}</b><small>${esc(r.areas.join(', '))}${r.place?' / '+esc(r.place):''}</small></div><b class="${wsSt(r)==='late'?'o':''}">${f2N(r.t)} <small>HV</small></b></div>`).join('')||'<div class="sub">✓ Không còn lớp nào chờ.</div>')}
+  ${f2Card('Cần nhắc làm khảo sát',low.length?'Lớp đã xong, dưới 50% học viên làm khảo sát':'',low.map(r=>`<div class="f2w"><div><b>${wsWhen(r)} · ${esc(r.areas.join(', '))}</b><small>${esc(r.ch.join(', '))}</small></div><b class="o">${f2N(r.sv)} <small>/ ${f2N(r.a)} HV</small></b></div>`).join('')||'<div class="sub">✓ Các lớp đã xong đều có từ 50% học viên khảo sát.</div>')}</div>
+  <div class="two">${f2Card('Theo khu vực',multi('areas')?'Lớp chung nhiều khu vực được tính ở từng khu vực':'',wsGroup(l,'areas','Khu vực'))}${f2Card('Theo kênh',multi('ch')?'Lớp chung nhiều kênh được tính ở từng kênh':'',wsGroup(l,'ch','Kênh'))}</div>
+  ${f2Card('Danh sách lớp',`${l.length} lớp theo bộ lọc`,`<div class="scroll"><table class="f2t ws"><thead><tr><th>Lớp</th><th>Khu vực</th><th>Kênh</th><th>Ngày · giờ</th><th>Học viên / Target</th><th>Khảo sát</th><th>Điểm</th><th>Trạng thái</th></tr></thead><tbody>${sorted.map(r=>{const k=wsSt(r),d=k==='done';return `<tr><td><b>${esc(r.name)}</b>${r.place?`<br><small>${esc(r.place)}</small>`:''}</td><td>${esc(r.areas.join(', '))}</td><td>${esc(r.ch.join(', '))}</td><td>${wsWhen(r)}</td><td class="n"><b>${d?f2N(r.a):'—'} / ${f2N(r.t)}</b>${d?wsBar(r.a,r.t):''}</td><td class="n">${d?`${f2N(r.sv)} <small>(${f2Pt(r.sv,r.a)})</small>`:'—'}</td><td class="n">${d?wsScore(r.score):'—'}</td><td><span class="f2pill ${WSL[k][1]}">${WSL[k][0]}</span></td></tr>`}).join('')}</tbody></table></div>`,'<button class="btn" data-wsx>⬇ Xuất Excel</button>')}`}`}
+const wsSection=()=>`<div id="wsx">${wsBody()}</div>`;
+function wsDraw(k){const e=document.getElementById('wsx');if(!e)return;e.innerHTML=wsBody();if(k)e.querySelector(`[data-wss="${k}"]`)?.focus()}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.wss;if(!k)return;WS[k]=e.target.value;if(k==='camp')Object.assign(WS,{ch:'all',area:'all',st:'all'});wsDraw(k)});
+document.addEventListener('click',e=>{const b=e.target.closest('#wsx button');if(!b)return;if('wsr'in b.dataset){Object.assign(WS,{ch:'all',area:'all',st:'all'});wsDraw()}else if('wsx'in b.dataset)wsExport()});
+function wsReminder(){const c=wsCamp();if(!c)return 'Chưa có lớp workshop đối tác tháng '+S.month+'/2026.';
+  const l=wsRows(),s=wsSum(l),up=l.filter(r=>wsSt(r)==='plan'),late=l.filter(r=>wsSt(r)==='late'),low=wsLow(l),ln=r=>`${r.areas.join(', ')} · ${r.ch.join(', ')} · ${wsWhen(r)}`;
+  const L=[`📢 WORKSHOP ĐỐI TÁC ${c.name.toUpperCase()} | ${WS.area!=='all'?WS.area:isTrainerMode()?myAreaLabel():'MB2'}`,'Hi anh em !',`Đã xong ${s.d}/${s.n} lớp, ${f2N(s.a)}/${f2N(s.t)} học viên${s.t?` (${f2Pt(s.a,s.t)})`:''}.`];
+  if(late.length)L.push('','🔴 TRỄ, CHƯA CHỐT KẾT QUẢ',...late.map(r=>'‼️ '+ln(r)));
+  if(low.length)L.push('','🟠 CẦN NHẮC HỌC VIÊN LÀM KHẢO SÁT',...low.map(r=>`⚠️ ${ln(r)}: ${r.sv}/${r.a}`));
+  if(up.length)L.push('','📌 LỚP SẮP TỚI',...up.map(r=>`${ln(r)} | target ${r.t} HV`));
+  L.push('','Anh em chuẩn bị kỹ, chạy lớp thật tốt nhé! 💪');return L.join('\n')}
+async function wsExport(){const c=wsCamp();if(!c){toast('Chưa có dữ liệu workshop');return}
+  try{await saveXLSX([['Workshop',[['Lớp','Khu vực','Kênh','Ngày','Giờ','Địa điểm','Target HV','Học viên','Đã khảo sát','Điểm khảo sát','Trạng thái'],...wsRows().map(r=>[r.name,r.areas.join(', '),r.ch.join(', '),fmtD(r.date),r.time,r.place,r.t,wsSt(r)==='done'?r.a:'',wsSt(r)==='done'?r.sv:'',r.score??'',WSL[wsSt(r)][0]])]]],`Workshop_DoiTac_MB2_T${S.month}-2026.xlsx`);toast('Đã xuất file Excel')}catch(e){toast(e.message)}}
 
 /* ---------- KPI COACHING (import từ app OPPO Training KPI) ---------- */
 const kcPer=()=>`2026-${String(S.month).padStart(2,'0')}`;
@@ -1753,7 +1797,7 @@ $('#app').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
   if(id==='mtFile'&&e.target.files[0]){mtImport(e.target.files[0]);e.target.value=''}});
 $('#app').addEventListener('input',e=>{if(e.target.id==='mtQ'){S.mtQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#mtQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}});
 
-const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;if(S.kpiMain==='Truyền thông')return h0.split('<div class="note">Chiến dịch')[0].replace(/<div class="utabs">[\s\S]*?<\/div>\s*$/,'')+pMediaMonth();if(S.kpiSub==='Test Online')return h0.split('<div class="note">Chiến dịch')[0]+pTestLive();if(S.kpiMain==='Nội bộ'&&S.kpiSub==='PGs Dev')return h0.split('<div class="note">Chiến dịch')[0]+kcSection();if(isFTF())return h0.split('<div class="note">Chiến dịch')[0]+ftfSection();return h0.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,ocs:pOCS,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
+const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;if(S.kpiMain==='Truyền thông')return h0.split('<div class="note">Chiến dịch')[0].replace(/<div class="utabs">[\s\S]*?<\/div>\s*$/,'')+pMediaMonth();if(S.kpiSub==='Test Online')return h0.split('<div class="note">Chiến dịch')[0]+pTestLive();if(S.kpiMain==='Nội bộ'&&S.kpiSub==='PGs Dev')return h0.split('<div class="note">Chiến dịch')[0]+kcSection();if(isFTF())return h0.split('<div class="note">Chiến dịch')[0]+ftfSection();if(isWS())return h0.split('<div class="note">Chiến dịch')[0]+wsSection();return h0.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,ocs:pOCS,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
 /* Chưa có dữ liệu thật thì hiện "Đang tải", không hiện số mẫu. Trang Xây kênh có nguồn riêng nên không phải chờ. */
 let LOADING=!!window.supabase,LOADERR='';
 function loadView(){return LOADERR?`<section class="card ldv"><h3>Chưa tải được dữ liệu</h3><p>${esc(LOADERR)}</p><button class="btn p" id="ldRetry">Tải lại</button></section>`:`<section class="card ldv" role="status"><i class="spin" aria-hidden="true"></i><h3>Đang tải dữ liệu…</h3><p>Thường mất khoảng 10–15 giây.</p></section>`}
@@ -1799,6 +1843,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 
   if(b.id==='cpPG'||b.id==='cpHR'){const l=PGS.filter(p=>(S.hrArea==='all'||p.area===S.hrArea)&&(S.hrTrainer==='all'||p.trainer===S.hrTrainer));copy(toTSV(['Mã PG','Họ tên','Khu vực','Shop','Trainer','Sao','Thâm niên','Trạng thái'],l.map(p=>[p.code,p.name,p.area,p.shop,p.trainer,p.star,p.mon,p.on?'Đang làm':'Off'])),`Đã sao chép ${l.length} dòng — dán vào Excel`)}
   if(b.id==='cpKPI'&&isFTF()){ftfExport();return}
+  if(b.id==='cpKPI'&&isWS()){wsExport();return}
   if(b.id==='cpKPI'&&LIVE){copy(toTSV(['Trainer','Khu vực',...HGRP.map(g=>g+' (%)'),'Tổng (%)'],TRAINERS.map(t=>{const h=hScore('all',t.n),f=v=>v==null?'':Math.round(v*10)/10;return[t.n,t.a,...HGRP.map(g=>f(h.g[g])),f(h.k)]})),'Đã sao chép bảng tiến độ (số thật) — dán vào Excel');return}
   if(b.id==='cpKPI'){const cs=Object.values(KPICATS).flat();copy(toTSV(['Trainer','Khu vực',...cs.map(c=>c+' (%)'),'Tổng KPI (%)'],TRAINERS.map(t=>[t.n,t.a,...cs.map(c=>KPI[t.n][c].t?Math.round(KPI[t.n][c].d/KPI[t.n][c].t*100):''),tKPI(t.n)])),'Đã sao chép bảng tiến độ — dán vào Excel')}
   if(b.id==='upBtn'){if(isLocked()){toast('Tháng này đã chốt, mở khóa để sửa');return}const t=$('#upTr').value,k=KPI[t][S.kpiSub],v1=$('#upV1').value,v2=$('#upV2').value;if(v1!=='')k.d=Math.max(0,+v1);if(v2!=='')k.d2=Math.max(0,+v2);render();toast('Đã cập nhật tiến độ cho '+t)}
@@ -1817,7 +1862,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(d.ocsch){S.ocsCh=d.ocsch;render();return}
   if(d.ocst){S.ocsTab=d.ocst;render();return}
   if(b.id==='cpOCS'){copy(ocsReminderText(),'Đã copy lời nhắc tiến độ các khu vực')}
-  if(b.id==='cpKPIr'){copy(isFTF()?ftfReminder():kpiReminder(),'Đã copy lời nhắc tiến độ KPI')}
+  if(b.id==='cpKPIr'){copy(isFTF()?ftfReminder():isWS()?wsReminder():kpiReminder(),'Đã copy lời nhắc tiến độ KPI')}
   if(b.id==='tplBtn')copy('Mã PG,Họ tên,Khu vực,Shop,Trainer,Sao,Thâm niên,Trạng thái\nPG00001,Nguyễn Thị Lan,HẢI PHÒNG,TGDĐ Lê Chân 1,Nguyễn Văn An,3,14,Đang làm','Đã sao chép file mẫu — dán vào Excel/Notepad, lưu .csv');
   if(b.id==='resetBtn'){IMPORTED=null;try{['pgs','areas2','trainers2','camps','links'].forEach(k=>localStorage.removeItem('mb2_'+k))}catch(e){}AREAS=DEF_AREAS.slice();TRAINERS=DEF_TRAINERS.map(([n,a])=>({n,a:DEF_AREAS[a]}));MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...DEF_CAMPS.map(c=>({...c})));applyLive();LINKS=DEF_LINKS.slice();load();render();toast('Đã về dữ liệu mẫu')}
 });
