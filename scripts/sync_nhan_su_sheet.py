@@ -3,6 +3,7 @@
 Chạy bởi GitHub Action mỗi 6h00 sáng thứ 7 (giờ VN).
 - Chỉ ghi khi dữ liệu Sheet thay đổi so với lần đồng bộ trước (so mã hash).
 - Ghi đè snapshot hiện tại: upsert theo CODE; PG đang làm nhưng không còn trong Sheet -> chuyển "Nghỉ".
+- Ô đã sửa tay trên Hub (bảng mb2_pg_manual) được giữ, trừ khi Sheet có giá trị MỚI cho đúng ô đó.
 - Chặn an toàn: nếu Sheet có ít hơn 50% số PG đang làm hiện tại thì dừng, không ghi.
 
 Biến môi trường (GitHub Secrets):
@@ -66,6 +67,25 @@ def to_pg(hd, r):
     return p
 
 
+def apply_manual(rows, manual):
+    """Đắp phần sửa tay lên dữ liệu Sheet. Trả về (số ô giữ, các ô Sheet đã có giá trị mới, mã PG được giữ 'Đang làm')."""
+    by = {p["code"]: p for p in rows}
+    kept, stale, keep_on = 0, [], set()
+    for m in manual:
+        p = by.get(m["code"])
+        if p is None:  # Sheet không có PG này
+            if m["field"] == "status" and m.get("value") and not re.search(r"nghi|off", norm(m["value"])):
+                keep_on.add(m["code"])
+            continue
+        new = norm(p.get(m["field"]))
+        if new and new != norm(m.get("base")) and new != norm(m.get("value")):
+            stale.append((m["code"], m["field"]))
+        else:
+            p[m["field"]] = m.get("value")
+            kept += 1
+    return kept, stale, keep_on
+
+
 def log(ok, rows, msg):
     requests.post(f"{SB_URL}/rest/v1/mb2_sync_log", headers=SB_H,
                   json={"source": SOURCE, "ok": ok, "rows": rows, "message": msg[:500]}, timeout=30)
@@ -106,8 +126,13 @@ def main():
         log(False, 0, f"Dừng: Sheet chỉ có {len(rows)} dòng, < 50% số PG đang làm ({len(active)}). Kiểm tra lại Sheet.")
         sys.exit(1)
 
+    q = requests.get(f"{SB_URL}/rest/v1/mb2_pg_manual", headers=SB_H, timeout=60,
+                     params={"select": "code,field,value,base", "limit": 10000})
+    if q.status_code >= 300:  # không đọc được phần sửa tay thì không ghi đè
+        log(False, 0, f"Dừng: không đọc được phần sửa tay: {q.status_code} {q.text}"); sys.exit(1)
+    kept, stale, keep_on = apply_manual(rows, q.json())
     have = {p["code"] for p in rows}
-    off = sorted(active - have)
+    off = sorted(active - have - keep_on)
     from datetime import datetime, timezone
     ts = datetime.now(timezone.utc).isoformat()
     up_h = {**SB_H, "Prefer": "resolution=merge-duplicates,return=minimal"}
@@ -122,8 +147,11 @@ def main():
                              json={"status": "Nghỉ", "updated_at": ts})
         if res.status_code >= 300:
             log(False, 0, f"Lỗi chuyển Nghỉ: {res.status_code} {res.text}"); sys.exit(1)
+    for code, field in stale:  # Sheet đã có giá trị mới -> bỏ ghi nhớ sửa tay cũ
+        requests.delete(f"{SB_URL}/rest/v1/mb2_pg_manual", headers=SB_H, timeout=30,
+                        params={"code": f"eq.{code}", "field": f"eq.{field}"})
     on = sum(1 for p in rows if p["status"] == "Đang làm")
-    log(True, len(rows), f"{len(rows)} PG ({on} đang làm), chuyển Nghỉ {len(off)} · hash={digest}")
+    log(True, len(rows), f"{len(rows)} PG ({on} đang làm), chuyển Nghỉ {len(off)}, giữ {kept} ô sửa tay · hash={digest}")
 
 
 if __name__ == "__main__":
