@@ -340,7 +340,13 @@ let S={month:+MK0.slice(5),year:+MK0.slice(0,4),hrTab:'nb',ocsTab:'tongquan',kpi
 let PGS,KPI;
 /* FTF_REAL: số FTF thật đè lên số mẫu; trainer không có shop F2F -> target 0, hiện "—" */
 let FTF_REAL=false;
-function load(){PGS=genPGs(S.month);KPI=genKPI(S.month);const D=LIVE&&ftfData();FTF_REAL=!!D;if(D)TRAINERS.forEach(t=>{const k=norm(t.n),x={t:0,d:0,t2:0,d2:0};D.rows.forEach(r=>{if(norm(r.trainer)===k)['t','d','t2','d2'].forEach(f=>x[f]+=r[f])});KPI[t.n].FTF=x})}
+/* 5 hạng mục nhập tay: tháng nào đã có target/kết quả lưu trên hệ thống thì chỉ dùng số đã lưu, không trộn số mẫu */
+const KPI_M=['Workshop','Tư vấn AI & Check shop','CVTV','PGs 3★','PGs Master'];
+const kRow=(l,n,c)=>(LIVE?.[l]||[]).find(x=>x.month===mkey()&&x.category===c&&norm(x.trainer)===norm(n));
+const kReal=c=>!!LIVE&&KPI_M.includes(c)&&['targets','kres'].some(l=>(LIVE[l]||[]).some(x=>x.month===mkey()&&x.category===c));
+async function kSave(table,list,rows){const{data,error}=await sb.from(table).upsert(rows,{onConflict:'month,trainer,category'}).select();if(error)throw error;if((data||[]).length!==rows.length)throw new Error('Hệ thống không ghi được, kiểm tra quyền tài khoản');
+  const key=x=>[x.month,x.trainer,x.category].join('|'),ks=new Set(data.map(key));LIVE[list]=(LIVE[list]||[]).filter(x=>!ks.has(key(x))).concat(data);load()}
+function load(){PGS=genPGs(S.month);KPI=genKPI(S.month);KPI_M.filter(kReal).forEach(c=>TRAINERS.forEach(t=>{const a=kRow('targets',t.n,c),b=kRow('kres',t.n,c);KPI[t.n][c]={t:+a?.target1||0,t2:+a?.target2||0,d:+b?.val1||0,d2:+b?.val2||0}}));const D=LIVE&&ftfData();FTF_REAL=!!D;if(D)TRAINERS.forEach(t=>{const k=norm(t.n),x={t:0,d:0,t2:0,d2:0};D.rows.forEach(r=>{if(norm(r.trainer)===k)['t','d','t2','d2'].forEach(f=>x[f]+=r[f])});KPI[t.n].FTF=x})}
 const kPct=x=>x.t?Math.min(1,x.d/x.t):null,kAvg=l=>{const v=l.filter(x=>x!=null);return v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length*100):null};
 function ftfHome(area){const D=ftfData();if(!D)return null;const l=D.rows.filter(r=>f2Mine(r)&&(area==='all'||r.area===area)),t=l.reduce((a,r)=>a+r.t,0),d=l.reduce((a,r)=>a+r.d,0),ms=f2Ms(D),dt=f2MsDate(D),F=D.modules.find(m=>m.id==='F2F'),miss=new Map();l.forEach(r=>{const n=Math.max(0,Math.ceil(r.t*f2Std(F,r.ch,dt)-1e-9)-r.d);if(n)miss.set(r.trainer,(miss.get(r.trainer)||0)+n)});return{t,d,p:f2P(d,t),ms:ms.n,miss:miss.size,need:[...miss.values()].reduce((a,x)=>a+x,0)}}
 function tKPI(n){const k=KPI[n];return k?kAvg(Object.values(KPICATS).flat().map(c=>kPct(k[c])))||0:0}
@@ -349,7 +355,7 @@ function grpKPI(n,g){const k=KPI[n];return kAvg((g==='Đối tác'&&FTF_REAL?['F
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
 const initials=n=>n.split(' ').slice(-2).map(w=>w[0]).join('').toUpperCase();
 const daysIn=m=>new Date(S.year,m,0).getDate();
-const lockKey=()=>S.year===2026?S.month:mkey(),isLocked=()=>store.get('lock',{})[lockKey()];
+const lockKey=()=>S.year===2026?S.month:mkey(),isLocked=()=>LIVE?!!MCFG.all?.lock?.[mkey()]:store.get('lock',{})[lockKey()];
 
 /* ---------- KHUNG ---------- */
 const TITLES={home:'Tổng quan',hr:'Tổng quan HR',kpi:'Tiến độ KPI',data50:'DATA S.O',kenh:'Xây kênh',ocs:'Dự án OCS',caidat:'Cài đặt',data:'DATA',morong:'Mở rộng',taikhoan:'Tài khoản'};
@@ -510,13 +516,14 @@ function pKPI(){
   const cats=KPICATS[S.kpiMain];if(!cats.includes(S.kpiSub))S.kpiSub=cats[0];
   const c=S.kpiSub,[u1,u2]=UNIT[c];
   const rows=TRAINERS.map(t=>({...t,...KPI[t.n][c]}));
+  const pb=(d,t)=>t?pbar(d,t):`<b>${d}</b> <small style="color:var(--mut)">chưa có target</small>`,pn=(d,t)=>t?Math.round(d/t*1000)/10:0;
   const sum=k=>rows.reduce((a,x)=>a+x[k],0);
   const camp=CAMPS.filter(x=>x.c===c||(S.kpiMain==='Truyền thông'&&x.t==='Truyền thông')).map(x=>x.n).join(', ')||'Chưa gán chiến dịch';
   let tbl;
   if(S.kpiView==='area'){const ag=AREAS.map(a=>{const rs=rows.filter(x=>x.a===a);return{a,d:rs.reduce((s,x)=>s+x.d,0),t:rs.reduce((s,x)=>s+x.t,0),d2:rs.reduce((s,x)=>s+x.d2,0),t2:rs.reduce((s,x)=>s+x.t2,0)}});
-    tbl=`<thead><tr><th>Khu vực</th><th>${u1}</th><th>${u2}</th></tr></thead><tbody>${ag.map(x=>`<tr><td><b>${esc(x.a)}</b></td><td>${pbar(x.d,x.t)}</td><td>${pbar(x.d2,x.t2)}</td></tr>`).join('')}</tbody>`}
-  else tbl=`<thead><tr><th>Trainer</th><th>Khu vực</th><th>${u1}</th><th>${u2}</th></tr></thead><tbody>${rows.sort((a,b)=>b.d/b.t-a.d/a.t).map(x=>`<tr><td><b>${esc(x.n.toUpperCase())}</b></td><td style="color:var(--mut)">${esc(x.a)}</td><td>${pbar(x.d,x.t)}</td><td>${pbar(x.d2,x.t2)}</td></tr>`).join('')}</tbody>`;
-  const p1=Math.round(sum('d')/sum('t')*1000)/10,p2=Math.round(sum('d2')/sum('t2')*1000)/10;
+    tbl=`<thead><tr><th>Khu vực</th><th>${u1}</th><th>${u2}</th></tr></thead><tbody>${ag.map(x=>`<tr><td><b>${esc(x.a)}</b></td><td>${pb(x.d,x.t)}</td><td>${pb(x.d2,x.t2)}</td></tr>`).join('')}</tbody>`}
+  else tbl=`<thead><tr><th>Trainer</th><th>Khu vực</th><th>${u1}</th><th>${u2}</th></tr></thead><tbody>${rows.sort((a,b)=>b.d/(b.t||1)-a.d/(a.t||1)).map(x=>`<tr><td><b>${esc(x.n.toUpperCase())}</b></td><td style="color:var(--mut)">${esc(x.a)}</td><td>${pb(x.d,x.t)}</td><td>${pb(x.d2,x.t2)}</td></tr>`).join('')}</tbody>`;
+  const p1=pn(sum('d'),sum('t')),p2=pn(sum('d2'),sum('t2'));
   return hero('kpi')+`<div class="head"><div><h3 style="font-size:20px;color:var(--g)">Tiến độ KPI</h3><div class="sub">Xem tiến độ theo từng Trainer và khu vực, theo tháng đang chọn ở góc trên</div></div><span class="sp"></span><button class="btn" id="cpKPIr">📋 Copy nhắc tiến độ</button><button class="btn" id="cpKPI">⬇ Xuất Excel tiến độ</button></div>
   <div class="note">Đang xem tiến độ: <b>Tháng ${S.month}/${S.year}</b></div>
   <div class="tabs">${Object.keys(KPICATS).map(m=>`<button class="tab ${S.kpiMain===m?'on':''}" data-km="${m}">${m}</button>`).join('')}</div>
@@ -1196,14 +1203,15 @@ function pSet(){const tabs=[['area','Khu vực'],['trainer','Trainer'],['camp','
   if(S.set==='camp'){const cats=Object.values(KPICATS).flat(),catOpt=v=>[...new Set([...cats,v].filter(Boolean))].map(k=>`<option ${k===v?'selected':''}>${esc(k)}</option>`).join(''),typOpt=v=>Object.keys(KPICATS).map(k=>`<option ${k===v?'selected':''}>${k}</option>`).join(''),mOpt=v=>Array.from({length:12},(_,k)=>`<option value="${k+1}" ${k+1===v?'selected':''}>Tháng ${k+1}</option>`).join('');
   b=`<div class="note">Đang xem tháng ${S.month}/${S.year}: timeline chỉ hiện chiến dịch có ngày nằm trong tháng này. Bấm Sửa để đổi tên, loại, hạng mục, thời gian.</div><div class="scroll"><table class="stack"><thead><tr><th>Chiến dịch</th><th>Loại</th><th>Hạng mục</th><th>Tháng/Năm</th><th>Từ ngày</th><th>Đến ngày</th><th></th></tr></thead><tbody>${MANUAL_CAMPS.map(campNorm).map((c,i)=>S.editCamp===i?`<tr><td><input type="text" id="eN" value="${esc(c.n)}" aria-label="Tên chiến dịch" style="min-width:220px"></td><td><select id="eT" aria-label="Loại">${typOpt(c.t)}</select></td><td><select id="eC" aria-label="Hạng mục">${catOpt(c.c)}</select></td><td style="white-space:nowrap"><select id="eM" aria-label="Tháng">${mOpt(c.m)}</select> <input type="number" id="eY" value="${c.y}" min="2024" max="2030" aria-label="Năm" style="width:80px"></td><td><input type="date" id="eS" value="${c.sd||''}" aria-label="Từ ngày"></td><td><input type="date" id="eE" value="${c.ed||''}" aria-label="Đến ngày"></td><td style="white-space:nowrap"><button class="btn s p" data-savecamp="${i}">Lưu</button> <button class="btn s" data-cancelcamp="1">Hủy</button></td></tr>`:`<tr${campInMonth(c)?'':' style="opacity:.55"'}><td><b>${esc(c.n)}</b></td><td>${esc(c.t)}</td><td>${esc(c.c)}</td><td>${pad2(c.m)}/${c.y}</td><td>${fmtD(c.sd)}</td><td>${fmtD(c.ed)}</td><td style="white-space:nowrap"><button class="btn s" data-editcamp="${i}">Sửa</button> <button class="btn s d" data-delcamp="${i}">Xóa</button></td></tr>`).join('')}</tbody></table></div>
   <div class="row" style="margin-top:12px"><input type="text" id="cN" placeholder="Tên chiến dịch" aria-label="Tên chiến dịch"><select id="cT" aria-label="Loại">${typOpt()}</select><select id="cC" aria-label="Hạng mục">${catOpt()}</select><select id="cM" aria-label="Tháng">${mOpt(S.month)}</select><input type="number" id="cY" value="${S.year}" min="2024" max="2030" aria-label="Năm" style="width:80px"><label class="sub">Từ <input type="date" id="cS" aria-label="Từ ngày"></label><label class="sub">Đến <input type="date" id="cE" aria-label="Đến ngày"></label><button class="btn p" id="addCamp">+ Thêm</button></div>`}
-  if(S.set==='target')b=`<div class="note">Target tháng ${S.month}/${S.year} theo hạng mục. Sửa số rồi bấm Lưu target.</div><div class="scroll"><table><thead><tr><th>Trainer</th>${Object.values(KPICATS).flat().map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${TRAINERS.map((t,ti)=>`<tr><td><b>${esc(t.n)}</b></td>${Object.values(KPICATS).flat().map((c,ci)=>`<td><input type="number" min="0" id="tg_${ti}_${ci}" value="${KPI[t.n][c].t}" style="width:70px;min-width:70px" aria-label="Target ${esc(c)} ${esc(t.n)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><button class="btn p" id="saveTg" style="margin-top:12px">Lưu target</button>`;
+  if(S.set==='target'&&LIVE)b=`<div class="note">Target tháng ${S.month}/${S.year} cho 5 hạng mục nhập tay, lưu chung cho cả team. Các hạng mục khác lấy target từ nguồn riêng. Để trống nếu chưa giao.</div><div class="scroll"><table><thead><tr><th>Trainer</th>${KPI_M.flatMap(c=>UNIT[c].map(u=>`<th>${esc(c)}<br><small>${esc(u)}</small></th>`)).join('')}</tr></thead><tbody>${TRAINERS.map((t,ti)=>`<tr><td><b>${esc(t.n)}</b></td>${KPI_M.flatMap((c,ci)=>[1,2].map(z=>`<td><input type="number" min="0" id="tg_${ti}_${ci}_${z}" value="${kRow('targets',t.n,c)?.['target'+z]??''}" style="width:70px;min-width:70px" aria-label="Target ${esc(c)} ${esc(UNIT[c][z-1])} ${esc(t.n)}"></td>`)).join('')}</tr>`).join('')}</tbody></table></div><button class="btn p" id="saveTg" style="margin-top:12px">Lưu target</button>`;
+  else if(S.set==='target')b=`<div class="note">Target tháng ${S.month}/${S.year} theo hạng mục. Sửa số rồi bấm Lưu target.</div><div class="scroll"><table><thead><tr><th>Trainer</th>${Object.values(KPICATS).flat().map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${TRAINERS.map((t,ti)=>`<tr><td><b>${esc(t.n)}</b></td>${Object.values(KPICATS).flat().map((c,ci)=>`<td><input type="number" min="0" id="tg_${ti}_${ci}" value="${KPI[t.n][c].t}" style="width:70px;min-width:70px" aria-label="Target ${esc(c)} ${esc(t.n)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><button class="btn p" id="saveTg" style="margin-top:12px">Lưu target</button>`;
   return hero('caidat')+`<div class="tabs">${tabs.map(([k,l])=>`<button class="tab ${S.set===k?'on':''}" data-set="${k}">${l}</button>`).join('')}</div><section class="card">${b}</section>`}
 
 /* ---------- DATA ---------- */
 function pData(){return hero('data')+`<section class="card"><h3>Import danh sách nhân sự (PGs OPPO)</h3><div class="sub">File CSV có các cột: Mã PG, Họ tên, Khu vực, Shop, Trainer, Sao, Thâm niên (tháng), Trạng thái (Đang làm/Off). Có thể xuất từ Excel: File → Save As → CSV UTF-8.</div>
   <div class="row"><input type="file" id="csv" accept=".csv,text/csv" aria-label="Chọn file CSV"><button class="btn" id="tplBtn">Sao chép file mẫu</button><button class="btn d" id="resetBtn">Về dữ liệu mẫu</button></div>
-  <div class="note" id="impMsg">${IMPORTED?`Đang dùng dữ liệu import: <b>${IMPORTED.length}</b> PG.`:'Đang dùng dữ liệu mẫu.'}</div></section>
-  <section class="card"><h3>Nguồn dữ liệu & đồng bộ</h3><div class="sub">Bản hiện tại lưu dữ liệu trên trình duyệt đang mở. Để cả team cùng xem/nhập chung, cần nối với Google Sheet (Apps Script) hoặc cơ sở dữ liệu online — sẽ làm ở bước tiếp theo sau khi chốt cấu trúc.</div>
+  <div class="note" id="impMsg">${LIVE?`Đang dùng <b>${LIVE.pgs.length}</b> PG trên hệ thống. File import sẽ cập nhật thẳng vào danh sách này.`:IMPORTED?`Đang dùng dữ liệu import: <b>${IMPORTED.length}</b> PG.`:'Đang dùng dữ liệu mẫu.'}</div></section>
+  <section class="card"><h3>Nguồn dữ liệu & đồng bộ</h3><div class="sub">${LIVE?'Dữ liệu lưu chung trên hệ thống, cả team cùng thấy.':'Bản mẫu chỉ lưu trên trình duyệt đang mở.'}</div>
   <ul class="list"><li><span><b>DS GÁN SHOP PGs</b> — export gán shop hàng tháng</span><span class="pill on-p">CSV</span></li><li><span><b>Kết quả Test Online / Tư vấn AI</b> — export từ hệ thống đào tạo</span><span class="pill on-p">CSV</span></li><li><span><b>Nhân sự các hãng</b> — khảo sát thị trường của trainer</span><span class="pill on-p">CSV</span></li></ul></section>`}
 
 /* ---------- MỞ RỘNG ---------- */
@@ -1468,7 +1476,8 @@ function mergeTrainers(){if(!LIVE)return;const use={};LIVE.pgs.forEach(p=>{if(p.
   const by=new Map();LIVE.trainers.forEach(t=>{const k=norm(t.name);by.set(k,by.has(k)?null:t.name)});LIVE.pgs.forEach(p=>{const c=p.trainer&&by.get(norm(p.trainer));if(c)p.trainer=c})}
 function applyLive(){mergeTrainers();
   if(!LIVE){CAMPS=monthCamps();return}
-  if(LIVE.trainers.length){TRAINERS=LIVE.trainers.map(t=>({n:t.name,a:t.area}));AREAS=[...new Set(TRAINERS.map(t=>t.a))].sort()}
+  const og=orgFix(MCFG.all?.org),hid=new Set(og.hidden);LIVE.trainers=LIVE.trainers.filter(t=>!hid.has(norm(t.name)));
+  if(LIVE.trainers.length){TRAINERS=LIVE.trainers.map(t=>({n:t.name,a:t.area}));AREAS=[...new Set([...TRAINERS.map(t=>t.a),...(isTrainerMode()?[]:og.areas)])].sort()}
   const D=daysIn(S.month),m0=Date.UTC(S.year,S.month-1,1)-7*36e5,m1=Date.UTC(S.year,S.month,1)-7*36e5;
   const day=t=>new Date(t+7*36e5).getUTCDate();
   const lc=LIVE.programs.filter(p=>p.start_date&&Date.parse(p.start_date)<m1&&Date.parse(p.end_date||p.start_date)>=m0).map(p=>{const a=Math.max(m0,Date.parse(p.start_date)),b=Math.min(m1-1,Date.parse(p.end_date||p.start_date));return{pk:pkey(p),n:p.program_name,t:TYPE_MAP[p.campaign_type]||'Truyền thông',c:`${p.campaign_name} (${String(p.campaign_type).toUpperCase()})`,s:day(a),e:Math.min(D,day(b)),live:1}});
@@ -1480,11 +1489,24 @@ async function fetchLive(){
   const qAll=async t=>{let out=[];for(let i=0;i<50000;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break}return out};
   const q=async(t,o)=>{let r=sb.from(t).select('*');if(o)r=r.order(o,{ascending:false});const{data,error}=await r.limit(5000);if(error)throw error;return data||[]};
   const [trainers,programs,area,staff,hr,tests,targets,logs]=await Promise.all([q('mb2_trainers'),q('mb2_media_programs','end_date'),q('mb2_media_area'),qAll('mb2_media_staff'),q('mb2_hr_monthly'),q('mb2_test_online'),q('mb2_kpi_target'),q('mb2_sync_log','ran_at')]);
-  const [pr,mr,kc,oc,op,ot]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000),sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000),sb.from('mb2_ocs').select('*').limit(5000),sb.from('mb2_ocs_progress').select('*').limit(5000),sb.from('mb2_ocs_tabs_scoped').select('*').limit(5000)]);
-  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[]),ocs:oc.error?[]:(oc.data||[]),ocsp:op.error?[]:(op.data||[]),ocst:ot.error?[]:(ot.data||[])};scopeLive();applyLive();
+  const [pr,mr,kc,oc,op,ot]=await Promise.all([sb.from('mb2_pg_staff').select('*').limit(10000),sb.from('mb2_market_summary').select('*').limit(5000),sb.from('mb2_kpi_coaching').select('*').order('snap_date',{ascending:false}).limit(5000),sb.from('mb2_ocs').select('*').limit(5000),sb.from('mb2_ocs_progress').select('*').limit(5000),sb.from('mb2_ocs_tabs_scoped').select('*').limit(5000)]),kr=await sb.from('mb2_kpi_result').select('*').limit(5000);
+  LIVE={trainers,programs,area,staff,hr,tests,targets,logs,pgs:pr.error?[]:(pr.data||[]),market:mr.error?[]:(mr.data||[]),kc:kc.error?[]:(kc.data||[]),ocs:oc.error?[]:(oc.data||[]),ocsp:op.error?[]:(op.data||[]),ocst:ot.error?[]:(ot.data||[]),kres:kr.error?[]:(kr.data||[])};scopeLive();applyLive();
   try{await mtLoad()}catch(e){MCFG_OK=false}
-  if(MCFG_OK){const sc=MCFG.all?.camps;if(Array.isArray(sc)){MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...sc);store.set('camps',MANUAL_CAMPS)}else if(MANUAL_CAMPS.length&&!noExport())campSync(true);applyLive()}
+  if(MCFG_OK){const sc=MCFG.all?.camps;if(Array.isArray(sc)){MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...sc);store.set('camps',MANUAL_CAMPS)}else if(MANUAL_CAMPS.length&&!noExport())campSync(true);await teamInit();applyLive()}
 }
+/* Cài đặt dùng chung cả team, lưu ở mb2_media_month (month='all'): lock = tháng đã chốt, org = khu vực thêm / trainer ẩn, hublinks = liên kết */
+async function teamSave(key,fn){if(ME.role!=='admin')throw new Error('Chỉ Admin được sửa mục này');
+  const cur=await sb.from('mb2_media_month').select('data').eq('month','all').eq('key',key).maybeSingle();if(cur.error)throw cur.error;
+  const data=fn(cur.data?.data),{data:{session}}=await sb.auth.getSession();
+  const{data:ok,error}=await sb.from('mb2_media_month').upsert({month:'all',key,data,updated_at:new Date().toISOString(),updated_by:session?.user?.email||''}).select('key');
+  if(error)throw error;if(!ok?.length)throw new Error('Hệ thống không ghi được');MCFG.all=MCFG.all||{};MCFG.all[key]=data}
+/* lần đầu: đưa liên kết và tháng đã chốt đang nằm trên máy Admin lên dùng chung */
+async function teamInit(){if(ME.role==='admin'){try{
+    const l=store.get('links',null);if(!MCFG.all?.hublinks&&Array.isArray(l))await teamSave('hublinks',d=>d||l);
+    const k=store.get('lock',null);if(!MCFG.all?.lock&&k)await teamSave('lock',d=>d||Object.fromEntries(Object.entries(k).filter(x=>x[1]).map(([m])=>[/-/.test(m)?m:`2026-${pad2(m)}`,true])));
+  }catch(e){console.warn('Chưa đưa được cài đặt lên hệ thống:',e.message)}}
+  if(Array.isArray(MCFG.all?.hublinks))LINKS=MCFG.all.hublinks}
+const orgFix=o=>({areas:o?.areas||[],hidden:o?.hidden||[]});
 async function campSync(quiet){if(!sb||!LIVE){if(!quiet)toast('Đang ở bản mẫu — chỉ lưu trên máy này');return}
   const{data:{session}}=await sb.auth.getSession(),by=session?.user?.email||'',data=MANUAL_CAMPS.map(campNorm);
   const{error}=await sb.from('mb2_media_month').upsert({month:'all',key:'camps',data,updated_at:new Date().toISOString(),updated_by:by});
@@ -1676,7 +1698,7 @@ const h2Row=p=>COLS.map(([k])=>p[k]??'');
 const H2LBL={shop:'Shop',channel:'Kênh',shop_size:'Size shop',trainer:'Trainer',sale:'Sale',status:'Trạng thái'};
 async function h2InlineSave(code,f,raw){const cur=pgList().find(p=>p.code===code);if(!cur)return;const val=raw&&String(raw).trim()?raw:(f==='status'?'Đang làm':null);if((cur[f]??null)===(val??null)){render();return}
   try{
-    if(LIVE){const{error}=await sb.from('mb2_pg_staff').update({[f]:val,updated_at:new Date().toISOString()}).eq('code',code);if(error)throw error;cur[f]=val;}
+    if(LIVE){const{data,error}=await sb.from('mb2_pg_staff').update({[f]:val,updated_at:new Date().toISOString()}).eq('code',code).select('code,'+f);if(error)throw error;if(!data?.length)throw new Error('tài khoản này không có quyền sửa PG này');cur[f]=data[0][f];mergeTrainers();}
     else{await h2Upsert([{code,[f]:val}]);}
     toast(`Đã lưu ${H2LBL[f]||f} · ${cur.name||code}`);render();
   }catch(er){toast('Không lưu được: '+(er.message||er));render();}}
@@ -1979,7 +2001,7 @@ $('#app').addEventListener('change',e=>{if(e.target.id==='slLes'){S.slLes=e.targ
 const slFind=e=>{if(e.target.id==='slQ'&&!e.isComposing){S.slQ=e.target.value;const pos=e.target.selectionStart;render();const i=$('#slQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}};
 $('#app').addEventListener('input',slFind);$('#app').addEventListener('compositionend',slFind);
 
-const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;if(S.kpiMain==='Truyền thông')return h0.split('<div class="note">Chiến dịch')[0].replace(/<div class="utabs">[\s\S]*?<\/div>\s*$/,'')+pMediaMonth();if(S.kpiSub==='Test Online')return h0.split('<div class="note">Chiến dịch')[0]+tolSection()+(LIVE.tests.length?pTestLive():'');if(S.kpiMain==='Nội bộ'&&S.kpiSub==='PGs Dev')return h0.split('<div class="note">Chiến dịch')[0]+kcSection();if(isFTF())return h0.split('<div class="note">Chiến dịch')[0]+ftfSection();if(isWS())return h0.split('<div class="note">Chiến dịch')[0]+wsSection();return h0.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,ocs:pOCS,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
+const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;if(S.kpiMain==='Truyền thông')return h0.split('<div class="note">Chiến dịch')[0].replace(/<div class="utabs">[\s\S]*?<\/div>\s*$/,'')+pMediaMonth();if(S.kpiSub==='Test Online')return h0.split('<div class="note">Chiến dịch')[0]+tolSection()+(LIVE.tests.length?pTestLive():'');if(S.kpiMain==='Nội bộ'&&S.kpiSub==='PGs Dev')return h0.split('<div class="note">Chiến dịch')[0]+kcSection();if(isFTF())return h0.split('<div class="note">Chiến dịch')[0]+ftfSection();if(isWS())return h0.split('<div class="note">Chiến dịch')[0]+wsSection();return h0.replace('<h3>Tiến độ ','<h3>'+(kReal(S.kpiSub)?badge(1,'Nhập tay'):badge(0))+' Tiến độ ')},data50:pD50,kenh:pKenh,ocs:pOCS,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
 /* Chưa có dữ liệu thật thì hiện "Đang tải", không hiện số mẫu. Trang Xây kênh có nguồn riêng nên không phải chờ. */
 let LOADING=!!window.supabase,LOADERR='';
 function loadView(){return LOADERR?`<section class="card ldv"><h3>Chưa tải được dữ liệu</h3><p>${esc(LOADERR)}</p><button class="btn p" id="ldRetry">Tải lại</button></section>`:`<section class="card ldv" role="status"><i class="spin" aria-hidden="true"></i><h3>Đang tải dữ liệu…</h3><p>Thường mất khoảng 10–15 giây.</p></section>`}
@@ -1996,7 +2018,7 @@ function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.lengt
 $('#month').innerHTML=MLIST.map(k=>`<option value="${k}" ${k===mkey()?'selected':''}>Tháng ${+k.slice(5)}/${k.slice(0,4)}</option>`).join('');
 $('#month').addEventListener('change',e=>{setMonth(e.target.value);render()});
 $('#menuBtn').addEventListener('click',()=>$('#nav').classList.toggle('open'));
-$('#lockBtn').addEventListener('click',()=>{const l=store.get('lock',{});l[lockKey()]=!l[lockKey()];store.set('lock',l);strip();toast(l[lockKey()]?'Đã chốt dữ liệu tháng '+S.month:'Đã mở khóa dữ liệu tháng '+S.month)});
+$('#lockBtn').addEventListener('click',async()=>{if(LIVE){const m=mkey(),on=!isLocked();try{await teamSave('lock',d=>{const x={...d};if(on)x[m]=true;else delete x[m];return x});strip();toast((on?'Đã chốt':'Đã mở khóa')+' dữ liệu tháng '+S.month+'/'+S.year+' cho cả team')}catch(er){toast('Không lưu được: '+(er.message||er))}return}const l=store.get('lock',{});l[lockKey()]=!l[lockKey()];store.set('lock',l);strip();toast(l[lockKey()]?'Đã chốt dữ liệu tháng '+S.month:'Đã mở khóa dữ liệu tháng '+S.month)});
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('#dlg').close()});
 if(location.hash.startsWith('#channel-connect=')){window.KENH_CONNECT=location.hash;history.replaceState(null,'',location.pathname+location.search+'#kenh')}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#channel-connect=')){window.KENH_CONNECT=location.hash;location.hash='#kenh';return}render()});
@@ -2009,9 +2031,11 @@ $('#app').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
   if(id==='mediaP'){S.mediaP=v;render()}
   if(id==='csv'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{const rows=parseCSV(String(fr.result).replace(/^\uFEFF/,''));const body=rows.slice(1).map(r=>({code:r[0]||'',name:r[1]||'',area:(r[2]||'').toUpperCase(),shop:r[3]||'',trainer:r[4]||'',star:Math.max(0,Math.min(5,parseInt(r[5])||0)),mon:parseInt(r[6])||0,on:!/off|nghỉ/i.test(r[7]||''),newm:false})).filter(p=>p.name);
     if(!body.length){$('#impMsg').textContent='Không đọc được dòng nào. Kiểm tra lại cột của file.';return}
+    if(LIVE){const ok=body.filter(p=>p.code.trim()),old=new Map(pgList().map(p=>[p.code,p]));if(!ok.length){$('#impMsg').textContent='File thiếu cột Mã PG nên không lưu được.';return}
+      $('#impMsg').textContent='Đang lưu lên hệ thống…';h2Upsert([...new Map(ok.map(p=>{const c=p.code.trim(),o=old.get(c);return[c,{code:c,name:p.name,area:p.area||o?.area||null,shop:p.shop||o?.shop||null,trainer:p.trainer||o?.trainer||null,stars:p.star,seniority:p.mon,status:p.on?'Đang làm':'Nghỉ'}]})).values()]).then(()=>{applyLive();load();render();toast(`Đã lưu ${ok.length} PG cho cả team`)}).catch(er=>{$('#impMsg').textContent='Không lưu được: '+(er.message||er)});return}
     IMPORTED=body;store.set('pgs',body);load();$('#impMsg').textContent=`Đã import ${body.length} PG. Các trang HR, Home đã cập nhật.`;toast('Import thành công')};fr.readAsText(e.target.files[0],'utf-8')}});
 $('#app').addEventListener('input',e=>{if(e.target.id==='pgQ'){S.pgQ=e.target.value;S.pg=1;const pos=e.target.selectionStart;render();const i=$('#pgQ');i.focus();i.setSelectionRange(pos,pos)}});
-$('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+$('#app').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.cam){S.camType=d.cam;render()}
   if(d.tr)trainerDetail(d.tr);
   if(d.hr){S.hrTab=d.hr;render()}
@@ -2032,7 +2056,18 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.id==='cpKPI'&&isTOL()){tolExport();return}
   if(b.id==='cpKPI'&&LIVE){copy(toTSV(['Trainer','Khu vực',...HGRP.map(g=>g+' (%)'),'Tổng (%)'],TRAINERS.map(t=>{const h=hScore('all',t.n),f=v=>v==null?'':Math.round(v*10)/10;return[t.n,t.a,...HGRP.map(g=>f(h.g[g])),f(h.k)]})),'Đã sao chép bảng tiến độ (số thật) — dán vào Excel');return}
   if(b.id==='cpKPI'){const cs=Object.values(KPICATS).flat();copy(toTSV(['Trainer','Khu vực',...cs.map(c=>c+' (%)'),'Tổng KPI (%)'],TRAINERS.map(t=>[t.n,t.a,...cs.map(c=>KPI[t.n][c].t?Math.round(KPI[t.n][c].d/KPI[t.n][c].t*100):''),tKPI(t.n)])),'Đã sao chép bảng tiến độ — dán vào Excel')}
-  if(b.id==='upBtn'){if(isLocked()){toast('Tháng này đã chốt, mở khóa để sửa');return}const t=$('#upTr').value,k=KPI[t][S.kpiSub],v1=$('#upV1').value,v2=$('#upV2').value;if(v1!=='')k.d=Math.max(0,+v1);if(v2!=='')k.d2=Math.max(0,+v2);render();toast('Đã cập nhật tiến độ cho '+t)}
+  if(b.id==='upBtn'){if(isLocked()){toast('Tháng này đã chốt, mở khóa để sửa');return}const t=$('#upTr').value,k=KPI[t][S.kpiSub],v1=$('#upV1').value,v2=$('#upV2').value;if(LIVE&&KPI_M.includes(S.kpiSub)){if(v1===''&&v2===''){toast('Nhập số trước khi cập nhật');return}const c=S.kpiSub,o=kRow('kres',t,c);b.disabled=true;try{await kSave('mb2_kpi_result','kres',[{month:mkey(),trainer:o?.trainer||t,category:c,val1:v1===''?o?.val1??null:Math.max(0,+v1),val2:v2===''?o?.val2??null:Math.max(0,+v2),updated_at:new Date().toISOString()}]);render();toast('Đã lưu tiến độ cho '+t)}catch(er){b.disabled=false;toast('Không lưu được: '+(er.message||er))}return}
+    if(v1!=='')k.d=Math.max(0,+v1);if(v2!=='')k.d2=Math.max(0,+v2);render();toast('Đã cập nhật tiến độ cho '+t)}
+  if(LIVE&&(b.id==='addArea'||d.delarea||b.id==='addTr'||d.deltr||b.id==='addLink'||d.dellink)){try{
+    if(b.id==='addArea'){const v=$('#newArea').value.trim().toUpperCase();if(!v)return;if(AREAS.some(a=>normArea(a)===normArea(v))){toast('Khu vực này đã có');return}await teamSave('org',o=>{o=orgFix(o);return{...o,areas:[...new Set([...o.areas,v])]}});toast('Đã thêm khu vực '+v)}
+    else if(d.delarea){const a=AREAS[+d.delarea];if(TRAINERS.some(t=>t.a===a)){toast('Khu vực còn trainer, chuyển trainer trước');return}await teamSave('org',o=>{o=orgFix(o);return{...o,areas:o.areas.filter(x=>x!==a)}});toast('Đã xóa khu vực '+a)}
+    else if(b.id==='addTr'){const n=$('#newTr').value.trim().replace(/\s+/g,' ').toUpperCase(),a=$('#newTrA').value;if(!n)return;if(TRAINERS.some(t=>norm(t.n)===norm(n))){toast('Trainer này đã có');return}
+      const{data,error}=await sb.from('mb2_trainers').upsert({name:n,area:a,updated_at:new Date().toISOString()},{onConflict:'name'}).select();if(error)throw error;if(!data?.length)throw new Error('Hệ thống không ghi được');
+      if(orgFix(MCFG.all?.org).hidden.includes(norm(n)))await teamSave('org',o=>{o=orgFix(o);return{...o,hidden:o.hidden.filter(x=>x!==norm(n))}});LIVE.trainers.push(data[0]);toast('Đã thêm trainer '+n)}
+    else if(d.deltr){const t=TRAINERS[+d.deltr],c=LIVE.pgs.filter(p=>isOn(p)&&norm(p.trainer)===norm(t.n)).length;if(c){toast(`${t.n} còn ${c} PG đang làm, chuyển PG trước`);return}if(!confirm(`Xóa trainer "${t.n}" khỏi Hub của cả team?`))return;await teamSave('org',o=>{o=orgFix(o);return{...o,hidden:[...new Set([...o.hidden,norm(t.n)])]}});toast('Đã xóa trainer '+t.n)}
+    else if(b.id==='addLink'){const n=$('#lN').value.trim(),u=$('#lU').value.trim();if(!n||!/^https:\/\//.test(u)){toast('Nhập tên và đường dẫn bắt đầu bằng https://');return}await teamSave('hublinks',l=>[...(l||LINKS),{n,u}]);LINKS=MCFG.all.hublinks;toast('Đã lưu liên kết cho cả team')}
+    else{const x=LINKS[+d.dellink];await teamSave('hublinks',l=>(l||LINKS).filter(y=>!(y.n===x.n&&y.u===x.u)));LINKS=MCFG.all.hublinks;toast('Đã xóa liên kết')}
+    applyLive();load();render()}catch(er){toast('Không lưu được: '+(er.message||er))}return}
   if(b.id==='addArea'){const v=$('#newArea').value.trim().toUpperCase();if(v&&!AREAS.includes(v)){AREAS.push(v);saveAll();render()}}
   if(d.delarea){const a=AREAS[+d.delarea];if(TRAINERS.some(t=>t.a===a)){toast('Khu vực còn trainer, chuyển trainer trước');return}AREAS.splice(+d.delarea,1);saveAll();render()}
   if(b.id==='addTr'){const n=$('#newTr').value.trim();if(n&&!TRAINERS.some(t=>t.n===n)){TRAINERS.push({n,a:$('#newTrA').value});saveAll();load();render()}}
@@ -2042,6 +2077,8 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(d.cancelcamp){S.editCamp=null;render()}
   if(d.savecamp){const c=campForm('e');if(c){MANUAL_CAMPS[+d.savecamp]=c;S.editCamp=null;saveAll();applyLive();render();campSync()}}
   if(d.delcamp){if(!confirm('Xóa chiến dịch "'+MANUAL_CAMPS[+d.delcamp].n+'"?'))return;S.editCamp=null;MANUAL_CAMPS.splice(+d.delcamp,1);saveAll();applyLive();render();campSync()}
+  if(b.id==='saveTg'&&LIVE){if(isLocked()){toast('Tháng này đã chốt, mở khóa để sửa');return}const up=[];TRAINERS.forEach((t,ti)=>KPI_M.forEach((c,ci)=>{const o=kRow('targets',t.n,c),v=[1,2].map(z=>{const x=$(`#tg_${ti}_${ci}_${z}`).value;return x===''?null:Math.max(0,+x)});if(v[0]!==(o?.target1??null)||v[1]!==(o?.target2??null))up.push({month:mkey(),trainer:o?.trainer||t.n,category:c,target1:v[0],target2:v[1]})}));
+    if(!up.length){toast('Chưa có số nào thay đổi');return}b.disabled=true;try{await kSave('mb2_kpi_target','targets',up);render();toast('Đã lưu target tháng '+S.month+' cho cả team')}catch(er){b.disabled=false;toast('Không lưu được target: '+(er.message||er))}return}
   if(b.id==='saveTg'){const cs=Object.values(KPICATS).flat();TRAINERS.forEach((t,ti)=>cs.forEach((c,ci)=>{const v=+$(`#tg_${ti}_${ci}`).value;if(v>0)KPI[t.n][c].t=v}));toast('Đã lưu target tháng '+S.month)}
   if(b.id==='addLink'){const n=$('#lN').value.trim(),u=$('#lU').value.trim();if(!n||!/^https:\/\//.test(u)){toast('Nhập tên và đường dẫn bắt đầu bằng https://');return}LINKS.push({n,u});saveAll();render()}
   if(d.dellink){LINKS.splice(+d.dellink,1);saveAll();render()}
@@ -2050,6 +2087,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.id==='cpOCS'){copy(ocsReminderText(),'Đã copy lời nhắc tiến độ các khu vực')}
   if(b.id==='cpKPIr'){copy(isFTF()?ftfReminder():isWS()?wsReminder():isTOL()?tolReminder():kpiReminder(),'Đã copy lời nhắc tiến độ KPI')}
   if(b.id==='tplBtn')copy('Mã PG,Họ tên,Khu vực,Shop,Trainer,Sao,Thâm niên,Trạng thái\nPG00001,Nguyễn Thị Lan,HẢI PHÒNG,TGDĐ Lê Chân 1,Nguyễn Văn An,3,14,Đang làm','Đã sao chép file mẫu — dán vào Excel/Notepad, lưu .csv');
+  if(b.id==='resetBtn'&&LIVE){toast('Hub đang dùng dữ liệu thật, không chuyển về dữ liệu mẫu');return}
   if(b.id==='resetBtn'){IMPORTED=null;try{['pgs','areas2','trainers2','camps','links'].forEach(k=>localStorage.removeItem('mb2_'+k))}catch(e){}AREAS=DEF_AREAS.slice();TRAINERS=DEF_TRAINERS.map(([n,a])=>({n,a:DEF_AREAS[a]}));MANUAL_CAMPS.splice(0,MANUAL_CAMPS.length,...DEF_CAMPS.map(c=>({...c})));applyLive();LINKS=DEF_LINKS.slice();load();render();toast('Đã về dữ liệu mẫu')}
 });
 const AUTH_TYPE=(/type=(invite|recovery|signup|magiclink)/.exec(location.hash)||[])[1];
