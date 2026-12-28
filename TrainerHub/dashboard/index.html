@@ -198,6 +198,7 @@ dialog .in{padding:22px}
 body.trainer-mode nav a[data-p="caidat"],body.trainer-mode #lockBtn{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:12px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:10px;font-weight:700}.stack td:empty{display:none}}
+.ldv{min-height:260px;display:grid;place-content:center;justify-items:center;text-align:center;gap:8px}.ldv p{margin:0;color:var(--mut)}.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--g);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 /* F2F đối tác */
 #f2{--f2g:light-dark(#016C38,#2fa56a);display:grid;gap:14px}
 #f2 small{color:var(--mut);font-size:11px}#f2 svg text{font-size:10px;fill:var(--mut)}
@@ -318,7 +319,7 @@ function hero(p,extra=''){const[h,s]=HERO[p];return `<section class="hero"><span
 function areaOpts(v,all='Tất cả khu vực'){if(isTrainerMode()){const a=myAreaLabel();return `<option value="${esc(a)}" selected>${esc(a)}</option>`}return `<option value="all">${all}</option>`+AREAS.map(a=>`<option ${a===v?'selected':''}>${esc(a)}</option>`).join('')}
 function trainerOpts(v){return `<option value="all">Tất cả Trainer</option>`+TRAINERS.map(t=>`<option ${t.n===v?'selected':''}>${esc(t.n)}</option>`).join('')}
 
-function strip(){$('#stripTxt').innerHTML=`<b>Tháng ${S.month}/2026</b> — Chiến dịch: <b>${CAMPS.length}</b> · Trainer: <b>${TRAINERS.length}</b>${LIVE?' · <span style="color:var(--mut)">Cập nhật '+esc(lastSync())+'</span>':' · <span class="src demo">Bản mẫu</span>'}`;$('#lockBtn').textContent=isLocked()?'🔒 Đã chốt dữ liệu tháng này':'🔓 Chốt dữ liệu tháng này'}
+function strip(){if(LOADING){$('#stripTxt').textContent=LOADERR?'Chưa tải được dữ liệu':'Đang tải dữ liệu…';return}$('#stripTxt').innerHTML=`<b>Tháng ${S.month}/2026</b> — Chiến dịch: <b>${CAMPS.length}</b> · Trainer: <b>${TRAINERS.length}</b>${LIVE?' · <span style="color:var(--mut)">Cập nhật '+esc(lastSync())+'</span>':' · <span class="src demo">Bản mẫu</span>'}`;$('#lockBtn').textContent=isLocked()?'🔒 Đã chốt dữ liệu tháng này':'🔓 Chốt dữ liệu tháng này'}
 
 /* ---------- HOME ---------- */
 function pHome(){
@@ -1218,7 +1219,11 @@ const badge=(live,src)=>live?`<span class="src live">Thật · ${esc(src)}</span
 const mkey=()=>`2026-${String(S.month).padStart(2,'0')}`;
 function hrv(metric,month=mkey()){const r=LIVE?.hr.find(x=>x.month===month&&x.metric===metric);return r?Number(r.value):null}
 const TYPE_MAP={noibo:'Nội bộ',doitac:'Đối tác'};
-function applyLive(){
+/* Bảng mb2_trainers có mỗi người 2 cách viết (HOA / thường): gộp trên màn hình, giữ cách viết mà nhiều PG đang dùng nhất. Không sửa dữ liệu gốc. */
+const trKey=(n,a)=>norm(n)+'|'+normArea(a);
+function mergeTrainers(){if(!LIVE)return;const use={};LIVE.pgs.forEach(p=>{if(p.trainer)use[p.trainer]=(use[p.trainer]||0)+1});const g=new Map();LIVE.trainers.forEach(t=>{const k=trKey(t.name,t.area),o=g.get(k);if(!o||(use[t.name]||0)>(use[o.name]||0))g.set(k,t)});LIVE.trainers=[...g.values()];
+  const by=new Map();LIVE.trainers.forEach(t=>{const k=norm(t.name);by.set(k,by.has(k)?null:t.name)});LIVE.pgs.forEach(p=>{const c=p.trainer&&by.get(norm(p.trainer));if(c)p.trainer=c})}
+function applyLive(){mergeTrainers();
   if(!LIVE){CAMPS=monthCamps();return}
   if(LIVE.trainers.length){TRAINERS=LIVE.trainers.map(t=>({n:t.name,a:t.area}));AREAS=[...new Set(TRAINERS.map(t=>t.a))].sort()}
   const D=daysIn(S.month),m0=Date.UTC(2026,S.month-1,1)-7*36e5,m1=Date.UTC(2026,S.month,1)-7*36e5;
@@ -1422,7 +1427,7 @@ function pHR2(){
 async function h2Upsert(rows){
   if(!LIVE){const L=pgList();rows.forEach(r=>{const i=L.findIndex(p=>p.code===r.code);if(i>=0)L[i]={...L[i],...r};else L.unshift(r)});return}
   const ts=new Date().toISOString();for(let i=0;i<rows.length;i+=500){const{error}=await sb.from('mb2_pg_staff').upsert(rows.slice(i,i+500).map(r=>({...r,updated_at:ts})));if(error)throw error}
-  const{data,error}=await sb.from('mb2_pg_staff').select('*').limit(10000);if(error)throw error;LIVE.pgs=data||[]}
+  const{data,error}=await sb.from('mb2_pg_staff').select('*').limit(10000);if(error)throw error;LIVE.pgs=data||[];mergeTrainers()}
 const h2Row=p=>COLS.map(([k])=>p[k]??'');
 const H2LBL={shop:'Shop',channel:'Kênh',shop_size:'Size shop',trainer:'Trainer',sale:'Sale',status:'Trạng thái'};
 async function h2InlineSave(code,f,raw){const cur=pgList().find(p=>p.code===code);if(!cur)return;const val=raw&&String(raw).trim()?raw:(f==='status'?'Đang làm':null);if((cur[f]??null)===(val??null)){render();return}
@@ -1689,7 +1694,12 @@ $('#app').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
 $('#app').addEventListener('input',e=>{if(e.target.id==='mtQ'){S.mtQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#mtQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}});
 
 const PAGES={home:pHome,hr:pHR2,kpi:()=>{const h0=pKPI();if(!LIVE)return h0;if(S.kpiMain==='Truyền thông')return h0.split('<div class="note">Chiến dịch')[0].replace(/<div class="utabs">[\s\S]*?<\/div>\s*$/,'')+pMediaMonth();if(S.kpiSub==='Test Online')return h0.split('<div class="note">Chiến dịch')[0]+pTestLive();if(S.kpiMain==='Nội bộ'&&S.kpiSub==='PGs Dev')return h0.split('<div class="note">Chiến dịch')[0]+kcSection();if(isFTF())return h0.split('<div class="note">Chiến dịch')[0]+ftfSection();return h0.replace('<h3>Tiến độ ','<h3>'+badge(0)+' Tiến độ ')},data50:pD50,kenh:pKenh,ocs:pOCS,caidat:pSet,data:()=>{const h=pData();return LIVE?h.replace('</section>','</section>'+erpSection()):h},morong:pMore,taikhoan:pAcc};
-function render(){if(isTrainerMode()){const a=myAreaLabel();S.area=a;S.hrArea=a;}document.body.classList.toggle('trainer-mode',isTrainerMode());try{const nm=ME.name||(isTrainerMode()?myAreaLabel():'Admin MB2');$('#whoName').textContent=nm;$('#whoTag').textContent=isTrainerMode()?('TRAINER · '+myAreaLabel()):'ADMIN';$('#whoAv').textContent=initials(nm)}catch(e){}let p=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';if(isTrainerMode()&&p==='caidat')p='home';$('#app').innerHTML=PAGES[p]();$('#pageTitle').textContent=TITLES[p];document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));strip();$('#nav').classList.remove('open');if(p==='kenh')kenhMount()}
+/* Chưa có dữ liệu thật thì hiện "Đang tải", không hiện số mẫu. Trang Xây kênh có nguồn riêng nên không phải chờ. */
+let LOADING=!!window.supabase,LOADERR='';
+function loadView(){return LOADERR?`<section class="card ldv"><h3>Chưa tải được dữ liệu</h3><p>${esc(LOADERR)}</p><button class="btn p" id="ldRetry">Tải lại</button></section>`:`<section class="card ldv" role="status"><i class="spin" aria-hidden="true"></i><h3>Đang tải dữ liệu…</h3><p>Thường mất khoảng 10–15 giây.</p></section>`}
+async function liveBoot(){LOADING=true;LOADERR='';render();try{await fetchLive();LOADING=false}catch(e){LOADERR=e.message||'Lỗi mạng'}load();render()}
+document.addEventListener('click',e=>{if(e.target.id==='ldRetry')liveBoot()});
+function render(){if(isTrainerMode()){const a=myAreaLabel();S.area=a;S.hrArea=a;}document.body.classList.toggle('trainer-mode',isTrainerMode());try{const nm=ME.name||(isTrainerMode()?myAreaLabel():'Admin MB2');$('#whoName').textContent=LOADING?'Đang tải…':nm;$('#whoTag').textContent=LOADING?'':isTrainerMode()?('TRAINER · '+myAreaLabel()):'ADMIN';$('#whoAv').textContent=LOADING?'…':initials(nm)}catch(e){}let p=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';if(isTrainerMode()&&p==='caidat')p='home';$('#app').innerHTML=LOADING&&p!=='kenh'?loadView():PAGES[p]();$('#pageTitle').textContent=TITLES[p];document.querySelectorAll('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));strip();$('#nav').classList.remove('open');if(p==='kenh')kenhMount()}
 const toTSV=(h,rows)=>[h,...rows].map(r=>r.map(v=>String(v).replace(/\t|\n/g,' ')).join('\t')).join('\n');
 async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Trình duyệt chặn sao chép')}}
 function saveAll(){store.set('areas2',AREAS);store.set('trainers2',TRAINERS);store.set('camps',MANUAL_CAMPS);store.set('links',LINKS)}
@@ -1756,13 +1766,13 @@ async function boot(){
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   const {data:{session}}=await sb.auth.getSession();
   if(session&&(AUTH_TYPE||mustChange_(session))){history.replaceState(null,'',location.pathname);showPwForm_(mustChange_(session));return}
-  if(session){try{await fetchLive()}catch(e){toast('Lỗi tải dữ liệu: '+e.message)}load();render();return}
+  if(session){await liveBoot();return}
   $('#login').hidden=false;
 }
-$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!sb){$('#lgMsg').textContent='Không tải được thư viện đăng nhập.';return}$('#lgMsg').textContent='Đang đăng nhập…';const{error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});if(error){$('#lgMsg').textContent='Sai email hoặc mật khẩu.';return}$('#lgPass').value='';$('#lgMsg').textContent='';{const{data:{session}}=await sb.auth.getSession();if(mustChange_(session)){showPwForm_(true);return}}$('#login').hidden=true;try{await fetchLive()}catch(err){toast('Lỗi tải dữ liệu: '+err.message)}load();render()});
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!sb){$('#lgMsg').textContent='Không tải được thư viện đăng nhập.';return}$('#lgMsg').textContent='Đang đăng nhập…';const{error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});if(error){$('#lgMsg').textContent='Sai email hoặc mật khẩu.';return}$('#lgPass').value='';$('#lgMsg').textContent='';{const{data:{session}}=await sb.auth.getSession();if(mustChange_(session)){showPwForm_(true);return}}$('#login').hidden=true;await liveBoot()});
 $('#forgotBtn').addEventListener('click',async()=>{const em=$('#lgEmail').value.trim();if(!em){$('#lgMsg').textContent='Nhập email trước, rồi bấm lại.';return}if(!sb)return;const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$('#lgMsg').textContent=error?'Không gửi được: '+error.message:'Đã gửi email đặt mật khẩu. Mở email và bấm vào link.'});
-$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('#pw1').value,b=$('#pw2').value;if(a!==b){$('#pwMsg').textContent='Hai mật khẩu không khớp.';return}$('#pwMsg').textContent='Đang lưu…';const{error}=await sb.auth.updateUser({password:a,data:{must_change:false}});if(error){$('#pwMsg').textContent='Lỗi: '+error.message;return}$('#pw1').value=$('#pw2').value='';$('#login').hidden=true;toast('Đã lưu mật khẩu');try{await fetchLive()}catch(err){toast('Lỗi tải dữ liệu: '+err.message)}load();render()});
-$('#demoBtn').addEventListener('click',()=>{$('#login').hidden=true});
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('#pw1').value,b=$('#pw2').value;if(a!==b){$('#pwMsg').textContent='Hai mật khẩu không khớp.';return}$('#pwMsg').textContent='Đang lưu…';const{error}=await sb.auth.updateUser({password:a,data:{must_change:false}});if(error){$('#pwMsg').textContent='Lỗi: '+error.message;return}$('#pw1').value=$('#pw2').value='';$('#login').hidden=true;toast('Đã lưu mật khẩu');await liveBoot()});
+$('#demoBtn').addEventListener('click',()=>{$('#login').hidden=true;LOADING=false;render()});
 $('#logoutBtn').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();location.reload()});
 load();render();boot();
 }
