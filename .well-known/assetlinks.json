@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.trainerhub.mb2",
+      "sha256_cert_fingerprints": [
+        "C5:EB:67:5B:46:1F:67:7C:42:73:97:24:45:80:3B:FC:3E:F7:1C:AC:EA:38:A4:FC:FD:85:4B:8E:B5:3F:AF:09"
+      ]
+    }
+  }
+]
