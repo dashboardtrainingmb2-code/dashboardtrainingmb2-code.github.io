@@ -1,0 +1,17 @@
+{
+  "name": "OPPO Trainer Hub Miền Bắc 2",
+  "short_name": "Trainer Hub MB2",
+  "description": "Dashboard đào tạo, KPI trainer và nhân sự PG — OPPO Miền Bắc 2",
+  "lang": "vi",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#016C38",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
