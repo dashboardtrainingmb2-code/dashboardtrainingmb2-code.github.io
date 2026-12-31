@@ -193,6 +193,7 @@ def heartbeat(client):
                 "time": settings.now_vn().isoformat(timespec="seconds"), "pid": os.getpid(),
                 "connected": bool(ws and ws.close_code is None)}), "utf-8")
             dong_goi_quyen.seal_if_changed()
+            dong_goi_quyen.pull_if_remote()
         except Exception as error:
             logging.warning("heartbeat_failed_type=%s", type(error).__name__)
         time.sleep(30)

@@ -285,3 +285,23 @@ def test_resend_one_person_only(cfg, monkeypatch, capsys):
         monkeypatch.setenv("RESEND_NO", bad)
         assert kpi_daily.main(["--resend"]) == 2
     assert f.calls == ["B"]
+
+
+def test_pull_permissions(cfg, tmp_path, monkeypatch):
+    import dong_goi_quyen as d
+    monkeypatch.setattr(settings, "BASE", tmp_path)
+    class R:
+        content = b""
+        def raise_for_status(self): pass
+    monkeypatch.setattr(d.requests, "get", lambda *a, **k: R())
+    def pull(): d._last = -10**9; d.pull_if_remote()
+    R.content = khoa.Box("config").seal(json.dumps(cfg)); pull()
+    assert settings.load_config()["leader_staff_id"] == "L"
+    good = (tmp_path / "config.enc").read_bytes()
+    R.content = b"hong"
+    with pytest.raises(settings.ConfigError): pull()
+    R.content = khoa.Box("config").seal('{"environment":"x"}')
+    with pytest.raises(settings.ConfigError): pull()
+    assert (tmp_path / "config.enc").read_bytes() == good      # bản lỗi không thay bản đang dùng
+    (tmp_path / "config.json").write_text("{}")                # máy có config.json thì không tải
+    monkeypatch.setattr(d.requests, "get", lambda *a, **k: 1 / 0); pull()

@@ -23,3 +23,9 @@ Mọi dữ liệu bot đặt trên repo (`config.enc`, `ledger.enc`, `snapshot.e
 - Gửi lại cho một người: chế độ `resend`, `resend_no` là số thứ tự trainer trong `config.json`.
 - Ngày 1 hằng tháng gửi số chốt của tháng trước.
 - Kiểm thử: `python -m pytest -q` trong thư mục `bot`.
+
+## Chạy trên điện thoại Android (Termux)
+- Cài hoặc sửa: `curl -fsSLO https://dashboardtrainingmb2-code.github.io/bot/android/cai.sh && bash cai.sh`
+- Lệnh trong Termux: `bot` (trạng thái), `bot chay`, `bot dung`, `bot capnhat`, `bot go` (gỡ và xóa khóa).
+- Điện thoại không có `config.json`, tự tải `config.enc` mới từ nhánh main mỗi 5 phút.
+- Điện thoại và máy tính chạy song song được: DingTalk cho một ứng dụng mở nhiều kết nối Stream.
