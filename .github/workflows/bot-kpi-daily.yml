@@ -17,7 +17,7 @@ on:
         default: ""
 
 permissions:
-  contents: write          # chỉ để ghi sổ gửi mã hóa vào nhánh kpi-state
+  contents: write          # chỉ để ghi sổ gửi mã hóa vào nhánh kpi-state-2
 
 concurrency:
   group: ollie-kpi-daily

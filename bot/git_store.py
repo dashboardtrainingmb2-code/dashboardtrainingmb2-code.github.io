@@ -47,7 +47,7 @@ class GitStore:
 
 
 def ledger_store(repo=BASE):
-    return GitStore("kpi-state", "ledger.enc", Box("ledger"), True, repo)
+    return GitStore("kpi-state-2", "ledger.enc", Box("ledger"), True, repo)
 
 
 def snapshot_store(repo=BASE):

@@ -9,7 +9,7 @@ Bot DingTalk trả KPI riêng cho team Training MB2, số lấy từ Trainer Hub
 ## Secret cần có
 `DINGTALK_CLIENT_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (hai khóa sau dùng chung với các lượt đồng bộ của dashboard).
 
-Mọi dữ liệu bot đặt trên repo (`config.enc`, `ledger.enc`, `snapshot.enc`) đều mã hóa bằng khóa suy ra từ `DINGTALK_CLIENT_SECRET`. Đổi Client Secret thì cập nhật `.env` và secret, chạy lại `5_DONG_GOI_QUYEN.bat`, xóa nhánh `kpi-state` rồi chạy `init-ledger`.
+Mọi dữ liệu bot đặt trên repo (`config.enc`, `ledger.enc`, `snapshot.enc`) đều mã hóa bằng khóa suy ra từ `DINGTALK_CLIENT_SECRET`. Đổi Client Secret: chạy `11_DOI_KHOA.bat` rồi bấm copy khóa mới, cập nhật secret trên GitHub, đưa `config.enc` mới lên repo, đổi tên nhánh sổ gửi trong `git_store.py` (hiện là `kpi-state-2`), chạy workflow cập nhật số KPI rồi `init-ledger` và `dry-run`; trên điện thoại chạy lại lệnh cài.
 
 ## Phân quyền
 `config.json` chỉ nằm trên máy bot. Sửa xong chạy `5_DONG_GOI_QUYEN.bat` và đưa `config.enc` mới lên repo.
