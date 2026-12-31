@@ -17,6 +17,7 @@ from dingtalk_stream import AckMessage
 
 import auth
 import bao_cao
+import dong_goi_quyen
 import hub_kpi
 import nguon
 import settings
@@ -24,7 +25,7 @@ import settings
 PAGE = 3000
 HELP = ("Các câu lệnh:\n• KPI: xem KPI tháng này của bạn\n• KPI tháng trước\n"
         "• KPI trang 2: xem trang tiếp theo\n• id: lấy staff ID")
-HELP_LEADER = "\nQuản lý: KPI Hà Nội (một khu vực), KPI Giang (một trainer)"
+HELP_LEADER = "\nQuản lý: nhắn tên khu vực hoặc tên trainer, ví dụ: Hà Nội, Giang"
 DENIED = "Bạn chỉ xem được KPI của mình. Nhắn: KPI"
 FILLER = {"kpi", "cua", "toi", "em", "minh", "xem", "cho", "hom", "nay", "thang", "a", "anh", "bot", "oi", "di",
           "nhe", "voi", "toan", "doi", "ca", "tat", "bo", "tien", "do", "bao", "cao", "la", "bao", "nhieu"}
@@ -95,12 +96,24 @@ def kpi_reply(person, command, now, get_snapshot):
         elif len(names) == 1:
             text = bao_cao.trainer_report(snapshot, month, names[0])
         elif names:
-            return "Có nhiều trainer trùng: " + ", ".join(data["trainers"][k]["name"] for k in names) + ". Nhắn rõ họ tên."
+            return "Có nhiều trainer trùng: " + ", ".join(data["trainers"][k]["name"] for k in names) + ". Nhắn đủ họ tên, ví dụ: " + data["trainers"][names[0]]["name"]
         else:
             return "Không tìm thấy khu vực hoặc trainer này. Ví dụ: KPI Hà Nội, KPI Giang."
     if nguon.age_hours(snapshot, now) > 26:
         text += "\n⚠ Số liệu đã hơn một ngày chưa cập nhật."
     return paged(text, page)
+
+
+def names_something(command, get_snapshot):
+    """Quản lý gõ thẳng tên trainer hoặc khu vực, không cần chữ KPI."""
+    asked = "".join(w for w in (hub_kpi.norm(x) for x in command.split()) if w and w not in FILLER)
+    if len(asked) < 3:
+        return False
+    try:
+        month = next(iter(get_snapshot()["months"].values()))
+    except nguon.SourceError:
+        return False
+    return any(asked in k for k in month["trainers"]) or any(asked == hub_kpi.norm(a) for a in month["areas"])
 
 
 def reply_for(kind, staff_id, text, get_config=settings.load_config, now=None, get_snapshot=read_snapshot):
@@ -119,6 +132,8 @@ def reply_for(kind, staff_id, text, get_config=settings.load_config, now=None, g
         if not person:
             return ("Tài khoản của bạn chưa được cấp quyền xem KPI. "
                     "Nhắn 'id' rồi gửi mã đó cho quản lý.")
+        return kpi_reply(person, command, now or settings.now_vn(), get_snapshot)
+    if person and person.role == "leader" and names_something(command, get_snapshot):
         return kpi_reply(person, command, now or settings.now_vn(), get_snapshot)
     return HELP + (HELP_LEADER if person and person.role == "leader" else "")
 
@@ -177,6 +192,7 @@ def heartbeat(client):
             path.write_text(json.dumps({
                 "time": settings.now_vn().isoformat(timespec="seconds"), "pid": os.getpid(),
                 "connected": bool(ws and ws.close_code is None)}), "utf-8")
+            dong_goi_quyen.seal_if_changed()
         except Exception as error:
             logging.warning("heartbeat_failed_type=%s", type(error).__name__)
         time.sleep(30)

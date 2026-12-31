@@ -239,3 +239,22 @@ def test_dry_run_checks_mapping(cfg, monkeypatch, capsys):
     assert kpi_daily.main(["--dry-run"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert (out["recipients"], out["reports"], out["unmatched_trainers"], out["messages_sent"]) == (4, 4, 1, 0)
+
+def test_auto_seal(cfg, tmp_path, monkeypatch):
+    import dong_goi_quyen as d
+    monkeypatch.setattr(settings, "BASE", tmp_path)
+    src, enc = tmp_path / "config.json", tmp_path / "config.enc"
+    src.write_text(json.dumps(cfg), "utf-8"); d.seal_if_changed()
+    assert json.loads(khoa.Box("config").open(enc.read_bytes())) == cfg
+    old = enc.read_bytes(); d.seal_if_changed(); assert enc.read_bytes() == old
+    src.write_text("{}", "utf-8"); os.utime(src, (2e9, 2e9))
+    with pytest.raises(settings.ConfigError): d.seal_if_changed()
+    assert enc.read_bytes() == old
+
+def test_leader_types_name_only(cfg):
+    assert "nhiều trainer trùng" in ask(cfg, "L", "Đức") and B.upper() in ask(cfg, "L", "Trần Thị Đức")
+    assert "KPI THÁNG 12/2026 · HA NOI" in ask(cfg, "L", "Hà Nội")
+    for t in ("chào bot", "ok", "cảm ơn"):
+        assert "Các câu lệnh" in ask(cfg, "L", t)
+    # trainer gõ tên người khác thì không nhận số liệu
+    assert "Các câu lệnh" in ask(cfg, "A", "Trần Thị Đức")
