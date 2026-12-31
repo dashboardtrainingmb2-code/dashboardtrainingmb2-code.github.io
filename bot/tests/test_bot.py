@@ -305,3 +305,20 @@ def test_pull_permissions(cfg, tmp_path, monkeypatch):
     assert (tmp_path / "config.enc").read_bytes() == good      # bản lỗi không thay bản đang dùng
     (tmp_path / "config.json").write_text("{}")                # máy có config.json thì không tải
     monkeypatch.setattr(d.requests, "get", lambda *a, **k: 1 / 0); pull()
+
+
+def test_change_secret(cfg, tmp_path, monkeypatch, capsys):
+    import doi_khoa, thiet_lap
+    monkeypatch.setattr(settings, "BASE", tmp_path); monkeypatch.setattr(thiet_lap, "ENV", tmp_path / ".env")
+    old, new = "o" * 64, "n" * 64
+    monkeypatch.setenv("DINGTALK_CLIENT_SECRET", old)
+    (tmp_path / ".env").write_text(f"DINGTALK_CLIENT_ID=c\nDINGTALK_CLIENT_SECRET={old}\nTEST_STAFF_ID=1\n")
+    (tmp_path / "config.json").write_text(json.dumps(cfg))
+    net = iter([False, None, True]); monkeypatch.setattr(doi_khoa, "accepted", lambda s: next(net))
+    clip = iter(["linh tinh", old, old, new, new])
+    assert doi_khoa.main(lambda: next(clip), lambda s: None) == 0
+    env = (tmp_path / ".env").read_text()
+    assert f"SECRET={new}" in env and old not in env and "TEST_STAFF_ID=1" in env
+    assert json.loads(khoa.Box("config", new).open((tmp_path / "config.enc").read_bytes()))["leader_staff_id"] == "L"
+    assert (tmp_path / "runtime/khoi_dong_lai.txt").exists()
+    out = capsys.readouterr().out; assert new not in out and old not in out
