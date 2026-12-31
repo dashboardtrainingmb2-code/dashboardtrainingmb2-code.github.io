@@ -79,6 +79,9 @@ def what_is_wrong(text):
 
 def main():
     secret = (dotenv_values(ENV).get("DINGTALK_CLIENT_SECRET") or "") if ENV.exists() else ""
+    if not secret:
+        why = network("kiem-tra-mang")          # có mạng thì DingTalk trả lỗi HTTP 4xx
+        print("Mạng tới DingTalk: " + ("tốt" if why and why.startswith("HTTP 4") else f"LỖI {why}"))
     while not (looks_like_secret(secret) and opens_config(secret)):
         if looks_like_secret(secret):
             print("Đúng định dạng nhưng không phải khóa đang dùng của bot. Copy lại Client Secret.")
