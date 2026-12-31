@@ -2,6 +2,7 @@
   --snapshot      tính KPI từ Trainer Hub, cập nhật bản số liệu cho bot
   --dry-run       như trên nhưng chỉ tính, không ghi gì
   --send          đợi 08:00 rồi gửi báo cáo riêng, có sổ chống trùng
+  --resend        gửi lại cho đúng một trainer (RESEND_NO = số thứ tự trong config.json), chỉ khi quản lý yêu cầu
   --init-ledger   tạo sổ gửi, chỉ dùng một lần
 Repo công khai nên log chỉ in số đếm và mã lỗi, không in tên hay số KPI."""
 import argparse
@@ -75,15 +76,15 @@ def complete(s):
             and s["failed"] == s["uncertain"] == s["outstanding"] == 0)
 
 
-def deliver(day, people, reports, ledger, sender, persist=lambda: None):
+def deliver(day, people, reports, ledger, sender, persist=lambda: None, kind=KIND):
     """Claim cả lượt -> lưu bền vững -> mới gọi API -> lưu kết quả."""
-    states = ledger.states(day, KIND)
+    states = ledger.states(day, kind)
     todo = [p for p in people if p.staff_id in reports
             and states.get(p.staff_id, (None, "pending"))[1] in ("pending", "failed")]
     if not todo:
         return 0
     sender.prepare()        # lỗi token xảy ra trước khi claim
-    claimed = [p for p in todo if ledger.claim(day, KIND, p.staff_id, p.role)]
+    claimed = [p for p in todo if ledger.claim(day, kind, p.staff_id, p.role)]
     if not claimed:
         return 0
     persist()               # lỗi lưu tại đây: dừng, chưa gửi tin nào
@@ -91,7 +92,7 @@ def deliver(day, people, reports, ledger, sender, persist=lambda: None):
     try:
         for person in claimed:
             state, receipt = sender.send(person.staff_id, reports[person.staff_id])
-            ledger.finish(day, KIND, person.staff_id, state, receipt)
+            ledger.finish(day, kind, person.staff_id, state, receipt)
             accepted += state == "accepted"
     finally:
         persist()
@@ -129,16 +130,49 @@ def send():
     return 0 if complete(result) else 1
 
 
+def pick_one(cfg, number):
+    """Số thứ tự trainer trong config.json, để log công khai không lộ tên."""
+    trainers = cfg.get("trainers", [])
+    if not str(number).isdigit() or not 1 <= int(number) <= len(trainers):
+        raise Refused("invalid_resend_number")
+    person = auth.resolve(cfg, trainers[int(number) - 1]["staff_id"])
+    if not person or person.role != "trainer" or person not in recipients(cfg):
+        raise Refused("recipient_not_allowed")
+    return person
+
+
+def resend():
+    cfg = settings.load_config()
+    if not cfg.get("live_send_enabled"):
+        raise Refused("live_send_disabled")
+    people = [pick_one(cfg, os.environ.get("RESEND_NO", "").strip())]
+    now = settings.now_vn()
+    day = now.date().isoformat()
+    kind = "kpi_resend:" + settings.env("GITHUB_RUN_ID")     # chạy lại cùng lượt không gửi trùng
+    store = ledger_store()
+    ledger = delivery.Ledger(":memory:")
+    ledger.restore(store.load())
+    sender = delivery.DingTalkSender(*(settings.env("DINGTALK_" + n)
+                                       for n in ("CLIENT_ID", "CLIENT_SECRET", "ROBOT_CODE")))
+    deliver(day, people, make_reports(cfg, people, nguon.read_hub(now), now), ledger, sender,
+            lambda: store.save(ledger.dump()), kind)
+    state = ledger.states(day, kind).get(people[0].staff_id, (None, "none"))[1]
+    show({"day": day, "resend_state": state})
+    return 0 if state == "accepted" else 1
+
+
 def main(argv=None):
     settings.utf8_console()
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group(required=True)
-    for name in ("snapshot", "dry-run", "send", "init-ledger"):
+    for name in ("snapshot", "dry-run", "send", "resend", "init-ledger"):
         mode.add_argument("--" + name, action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.send:
             return send()
+        if args.resend:
+            return resend()
         if args.init_ledger:
             store = ledger_store()
             if store.exists():

@@ -258,3 +258,30 @@ def test_leader_types_name_only(cfg):
         assert "Các câu lệnh" in ask(cfg, "L", t)
     # trainer gõ tên người khác thì không nhận số liệu
     assert "Các câu lệnh" in ask(cfg, "A", "Trần Thị Đức")
+
+
+def test_resend_one_person_only(cfg, monkeypatch, capsys):
+    cfg.update(environment="production", live_send_enabled=True)
+    class Store:
+        data = "[]"
+        def load(self): return self.data
+        def save(self, text): Store.data = text
+    led = delivery.Ledger(":memory:"); people, reports = setup(cfg)
+    kpi_daily.deliver(DAY, people, reports, led, Fake()); Store.data = led.dump()
+    f = Fake()
+    monkeypatch.setattr(settings, "load_config", lambda: cfg)
+    monkeypatch.setattr(settings, "now_vn", lambda: NOW)
+    monkeypatch.setattr(kpi_daily, "ledger_store", Store)
+    monkeypatch.setattr(nguon, "read_hub", lambda now: snap(now))
+    monkeypatch.setattr(delivery, "DingTalkSender", lambda *a: f)
+    for n in ("CLIENT_ID", "CLIENT_SECRET", "ROBOT_CODE"): monkeypatch.setenv("DINGTALK_" + n, "s" * 64)
+    monkeypatch.setenv("GITHUB_RUN_ID", "77"); monkeypatch.setenv("RESEND_NO", "2")
+    assert kpi_daily.main(["--resend"]) == 0 and f.calls == ["B"]
+    assert kpi_daily.main(["--resend"]) == 0 and f.calls == ["B"]     # chạy lại cùng lượt: không trùng
+    assert "Trần" not in capsys.readouterr().out
+    after = delivery.Ledger(":memory:"); after.restore(Store.data)
+    assert len(after.states(DAY, "kpi_daily")) == 4                    # sổ hằng ngày giữ nguyên
+    for bad in ("", "0", "4", "9", "x"):                               # 4 = trainer đã khóa
+        monkeypatch.setenv("RESEND_NO", bad)
+        assert kpi_daily.main(["--resend"]) == 2
+    assert f.calls == ["B"]

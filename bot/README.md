@@ -19,5 +19,6 @@ Mọi dữ liệu bot đặt trên repo (`config.enc`, `ledger.enc`, `snapshot.e
 - Khởi động lại bot trên máy: `9_KHOI_DONG_LAI.bat`. Bật, tắt tự chạy: `7_`, `8_`.
 - Tắt gửi 08:00: Actions → Ollie KPI daily → Disable workflow.
 - Đủ người nhận khi `failed`, `uncertain`, `outstanding` đều bằng 0. Tin `sending`/`unknown` không tự gửi lại.
+- Gửi lại cho một người: chế độ `resend`, `resend_no` là số thứ tự trainer trong `config.json`.
 - Ngày 1 hằng tháng gửi số chốt của tháng trước.
 - Kiểm thử: `python -m pytest -q` trong thư mục `bot`.
