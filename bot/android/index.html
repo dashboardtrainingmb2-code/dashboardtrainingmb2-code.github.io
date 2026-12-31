@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Cài bot trên điện thoại</title>
+<style>
+body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:20px;color:#12301f;background:#fff}
+h1{font-size:21px;color:#016c38;margin:0 0 12px}
+a,button{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:18px;border:0;border-radius:12px;background:#016c38;color:#fff;font:600 18px system-ui;text-align:center;text-decoration:none}
+code{display:block;padding:12px;background:#eef5f0;border-radius:8px;font-size:13px;word-break:break-all}
+</style>
+<h1>Cài bot trên điện thoại</h1>
+<a href="https://f-droid.org/repo/com.termux_1002.apk">1. Tải Termux (F-Droid)</a>
+<button id="b">2. Copy lệnh cài</button>
+<code id="c">curl -fsSLO https://dashboardtrainingmb2-code.github.io/bot/android/cai.sh &amp;&amp; bash cai.sh</code>
+<p>Mở Termux, nhấn giữ màn hình, chọn Paste rồi Enter.</p>
+<script>
+b.onclick=async()=>{try{await navigator.clipboard.writeText(c.textContent);b.textContent='Đã copy ✓'}catch(e){getSelection().selectAllChildren(c);b.textContent='Nhấn giữ lệnh bên dưới để copy'}}
+</script>
+</html>
