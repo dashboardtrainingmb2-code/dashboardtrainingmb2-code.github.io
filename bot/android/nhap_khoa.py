@@ -1,6 +1,7 @@
 """Nhập Client Secret trên điện thoại. Khóa không hiện ra màn hình, chỉ lưu trong vùng riêng của Termux."""
 import getpass
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -34,14 +35,32 @@ def problem(secret):
     return None
 
 
+def clean(text):
+    """Bỏ ký hiệu dán của terminal và khoảng trắng."""
+    return re.sub(r"\x1b\[20[01]~|\s", "", text or "")
+
+
+def what_is_wrong(text):
+    """Nói đã nhận gì, không in nội dung."""
+    if not text:
+        return "Chưa nhận được gì. Nhấn giữ vùng chữ, chọn Paste rồi mới bấm Enter."
+    if "curl" in text or "http" in text:
+        return "Bộ nhớ tạm vẫn là lệnh cài hoặc một đường link, chưa phải khóa. Copy lại Client Secret."
+    if "*" in text:
+        return "Đây là khóa đã bị che dấu *. Bấm biểu tượng copy cạnh khóa, đừng bôi đen."
+    return f"Nhận được {len(text)} ký tự, chưa giống Client Secret. Copy lại từ trang DingTalk."
+
+
 def main():
     secret = (dotenv_values(ENV).get("DINGTALK_CLIENT_SECRET") or "") if ENV.exists() else ""
-    for _ in range(5):
+    while True:
         if not looks_like_secret(secret):
-            print("\n>>> Dán Client Secret rồi bấm Enter (khóa không hiện ra, đó là bình thường).")
-            secret = getpass.getpass("Client Secret: ").strip()
+            print("\n>>> Dán Client Secret rồi bấm Enter (khóa không hiện ra, đó là bình thường). Bỏ qua: gõ q")
+            secret = clean(getpass.getpass("Client Secret: "))
+        if secret == "q":
+            return 1
         if not looks_like_secret(secret):
-            print("Chưa đúng định dạng, copy lại từ trang DingTalk.")
+            print(what_is_wrong(secret))
             continue
         why = problem(secret)
         if why == "mang":
@@ -56,7 +75,6 @@ def main():
             f.write(f"DINGTALK_CLIENT_ID={CLIENT_ID}\nDINGTALK_ROBOT_CODE={CLIENT_ID}\nDINGTALK_CLIENT_SECRET={secret}\n")
         print("KHÓA ĐÚNG, đã lưu trên máy này.")
         return 0
-    return 1
 
 
 if __name__ == "__main__":
