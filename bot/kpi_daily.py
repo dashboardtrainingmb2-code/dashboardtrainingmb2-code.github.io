@@ -149,7 +149,15 @@ def main(argv=None):
         snapshot = nguon.read_hub(settings.now_vn())
         if args.snapshot:
             snapshot_store().save(json.dumps(snapshot, ensure_ascii=False))
-        show({"saved": args.snapshot, "messages_sent": 0, "months": {
+        extra = {}
+        if args.dry_run:            # kiểm tra luôn bảng quyền và báo cáo từng người, chỉ in số đếm
+            cfg, now = settings.load_config(), settings.now_vn()
+            people = recipients(cfg)
+            known = snapshot["months"][bao_cao.daily_month(snapshot, now)]["trainers"]
+            extra = {"environment": cfg["environment"], "recipients": len(people),
+                     "reports": len(make_reports(cfg, people, snapshot, now)),
+                     "unmatched_trainers": sum(p.role == "trainer" and p.trainer_key not in known for p in people)}
+        show({**extra, "saved": args.snapshot, "messages_sent": 0, "months": {
             m: {"trainers": len(d["trainers"]), "with_data": sum(t["k"] is not None for t in d["trainers"].values()),
                 "sources": len(d["sources"])} for m, d in snapshot["months"].items()}})
         return 0

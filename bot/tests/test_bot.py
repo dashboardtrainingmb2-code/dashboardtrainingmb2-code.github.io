@@ -230,3 +230,12 @@ def test_setup_env_helpers():
     import thiet_lap as t
     assert t.get(t.put("A=1", "B", "2"), "B") == "2"
     assert t.looks_like_secret("a" * 64) and not t.looks_like_secret("dingh7h6b2k7ztx97mch")
+
+def test_dry_run_checks_mapping(cfg, monkeypatch, capsys):
+    cfg["environment"] = "production"; cfg["trainers"][2]["trainer_key"] = "saiten"
+    monkeypatch.setattr(settings, "load_config", lambda: cfg)
+    monkeypatch.setattr(nguon, "read_hub", lambda now: snap())
+    monkeypatch.setattr(settings, "now_vn", lambda: NOW)
+    assert kpi_daily.main(["--dry-run"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert (out["recipients"], out["reports"], out["unmatched_trainers"], out["messages_sent"]) == (4, 4, 1, 0)
