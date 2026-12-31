@@ -1,0 +1,8 @@
+{
+  "environment": "test",
+  "live_send_enabled": false,
+  "schedule_enabled": false,
+  "leader_staff_id": "",
+  "trainers": [],
+  "allowed_test_staff_ids": []
+}

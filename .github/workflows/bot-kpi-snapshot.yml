@@ -1,0 +1,34 @@
+name: Cập nhật số KPI cho bot DingTalk
+
+on:
+  schedule:
+    - cron: "25 23 * * *"  # 06:25 giờ VN
+    - cron: "15 5 * * *"   # 12:15
+    - cron: "15 11 * * *"  # 18:15
+  workflow_dispatch:
+
+permissions:
+  contents: write          # chỉ để ghi bản số liệu mã hóa vào nhánh bot-data
+
+concurrency:
+  group: bot-kpi-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.lock.txt
+      - run: python kpi_daily.py --snapshot
+        env:
+          DINGTALK_CLIENT_SECRET: ${{ secrets.DINGTALK_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

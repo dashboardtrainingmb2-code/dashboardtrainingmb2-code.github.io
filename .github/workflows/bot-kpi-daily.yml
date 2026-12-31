@@ -1,0 +1,43 @@
+name: Ollie KPI daily
+
+on:
+  schedule:
+    - cron: "17 0 * * *"   # 07:17 giờ VN, bộ gửi tự đợi 08:00 (GitHub có thể chạy trễ)
+    - cron: "12 1 * * *"   # 08:12 đối soát: đã đủ thì không gửi gì
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: dry-run chỉ tính thử, không gửi tin
+        default: dry-run
+        options: [dry-run, send, init-ledger]
+
+permissions:
+  contents: write          # chỉ để ghi sổ gửi mã hóa vào nhánh kpi-state
+
+concurrency:
+  group: ollie-kpi-daily
+  cancel-in-progress: false
+
+jobs:
+  kpi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.lock.txt
+      - name: Prepare or send KPI reports
+        env:
+          MODE: ${{ github.event_name == 'schedule' && 'send' || inputs.mode }}
+          DINGTALK_CLIENT_ID: dingh7h6b2k7ztx97mch
+          DINGTALK_ROBOT_CODE: dingh7h6b2k7ztx97mch
+          DINGTALK_CLIENT_SECRET: ${{ secrets.DINGTALK_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python kpi_daily.py "--$MODE"
