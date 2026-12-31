@@ -16,7 +16,8 @@ Mọi dữ liệu bot đặt trên repo (`config.enc`, `ledger.enc`, `snapshot.e
 `environment` là `test` thì chỉ người trong `allowed_test_staff_ids` nhận tin 08:00.
 
 ## Vận hành
-- Khởi động lại bot trên máy: `9_KHOI_DONG_LAI.bat`. Bật, tắt tự chạy: `7_`, `8_`.
+- `giu_bot.py` giữ bot chạy ngầm không cửa sổ, tự bật lại khi bot tắt hoặc treo 4 phút; nhật ký ở `runtime/giu_bot.log`.
+- Khởi động lại: `9_KHOI_DONG_LAI.bat` hoặc tạo file `runtime/khoi_dong_lai.txt`. Tắt bot: `10_TAT_BOT.bat`. Bật, tắt tự chạy: `7_`, `8_`.
 - Tắt gửi 08:00: Actions → Ollie KPI daily → Disable workflow.
 - Đủ người nhận khi `failed`, `uncertain`, `outstanding` đều bằng 0. Tin `sending`/`unknown` không tự gửi lại.
 - Gửi lại cho một người: chế độ `resend`, `resend_no` là số thứ tự trainer trong `config.json`.
