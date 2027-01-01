@@ -31,9 +31,9 @@ def vn_date(s):  # nguồn lưu 0h giờ VN dưới dạng UTC
 
 
 def quota(kpi, size, pg):
-    """Định mức đối tác 1/2027: số nhân sự đối tác cần có clip của một shop. Shop 2 PG vẫn tính một lần theo size."""
-    if kpi == "MWG": return (5 if size in ("S", "A", "B") else 3) if pg else 2
-    return 3 if pg else 1
+    """Định mức đối tác 1/2027: số nhân sự đối tác cần có clip của một shop. Có PG thì nhân theo số PG (công thức file target HO)."""
+    if kpi == "MWG": return pg * (5 if size in ("S", "A", "B") else 3) if pg else 2
+    return pg * 3 if pg else 1
 
 
 def table(rows, need, tab):
