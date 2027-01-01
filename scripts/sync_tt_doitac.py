@@ -2,17 +2,19 @@
 
 - key 'ttdt': chương trình, target theo khu vực, số tổng theo khu vực × trainer × kênh.
 - key 'ttdt_ct': người đã nộp bài và từng shop, Hub chỉ tải khi mở mục Đối tác.
-otraining không trả về trainer nên trainer lấy theo tên shop ở tab DANH SACH GÁN SHOP (Sheet nhân sự MB2).
+Target theo định mức từng shop (mỗi đối tác 1 clip), xem hàm quota(). Trainer, kênh MWG/OKA, size shop lấy ở Sheet MASTER DATA F2F;
+số PG từng shop lấy ở tab DANH SACH GÁN SHOP (Sheet nhân sự MB2). Chương trình trước RULE_FROM giữ target khu vực của otraining.
 Cách tính giống otraining: người có >= 1 clip được duyệt = 1 người đạt.
 Chặn an toàn: nguồn lỗi, không có nhân sự, hoặc số nhân sự < 50% lần trước -> dừng, giữ dữ liệu cũ.
 
-Biến môi trường: GOOGLE_SA_JSON, SUPABASE_URL, SUPABASE_SERVICE_KEY
+Biến môi trường: GOOGLE_SA_JSON, F2F_SHEET_ID, SUPABASE_URL, SUPABASE_SERVICE_KEY
 """
 import json, os, re, sys
 from datetime import datetime, timedelta, timezone
 
 API, SOURCE, KEEP_DAYS = "https://otraining.io.vn/api/partner-tt", "otraining-ttdt", 100
 SHEET_ID = os.environ.get("SHEET_ID") or "1rn4T5iMIurpVNwWd2Z2zwdwc1pVndLTR83ELXkwearQ"
+RULE_FROM = "2027-01-01"
 TAB, NO_TR, NO_SHOP = "DANH SACH GÁN SHOP", "(Chưa gán trainer)", "(Chưa rõ shop)"
 
 
@@ -28,45 +30,75 @@ def vn_date(s):  # nguồn lưu 0h giờ VN dưới dạng UTC
     return (datetime.fromisoformat(s.replace("Z", "+00:00")) + timedelta(hours=7)).strftime("%Y-%m-%d") if s else ""
 
 
-def shop_trainers(rows):
-    """{tên shop: trainer}. Shop có từ 2 trainer trở lên thì không đoán."""
+def quota(kpi, size, pg):
+    """Định mức đối tác 1/2027: số nhân sự đối tác cần có clip của một shop."""
+    if kpi == "MWG": return pg * (5 if size in ("S", "A", "B") else 3) if pg else 2
+    if kpi == "OKA": return pg * 3 if pg else 1
+    return 0
+
+
+def table(rows, need, tab):
     h = [clean(x) for x in rows[0]] if rows else []
-    miss = [c for c in ("Staff Name", "Shop", "Loại gán shop") if c not in h]
-    if miss: raise ValueError("Tab gán shop thiếu cột: " + ", ".join(miss))
-    n, s, k = h.index("Staff Name"), h.index("Shop"), h.index("Loại gán shop")
-    m = {}
-    for r in rows[1:]:
-        if len(r) > max(n, s, k) and clean(r[k]) == "Trainer": m.setdefault(clean(r[s]).lower(), set()).add(clean(r[n]))
-    return {a: next(iter(b)) for a, b in m.items() if len(b) == 1}
+    miss = [c for c in need if c not in h]
+    if miss: raise ValueError(f"Tab {tab} thiếu cột: " + ", ".join(miss))
+    for r in rows[1:]: yield {c: clean(r[h.index(c)]) if h.index(c) < len(r) else "" for c in need}
+
+
+def shop_info(f2f, gan):
+    """{tên shop viết thường: thông tin + target} của các shop MB2."""
+    pg, other = {}, {}
+    for r in table(gan, ("Staff Name", "Code", "Shop ID", "Shop", "Loại gán shop"), TAB):
+        if r["Loại gán shop"] == "PG": pg.setdefault(r["Shop ID"], set()).add(r["Code"])
+        if r["Loại gán shop"] == "Trainer": other.setdefault(r["Shop"].lower(), set()).add(r["Staff Name"])
+    out = {}
+    for r in table(f2f, ("Store ID", "Tên shop", "Kênh nguồn", "Kênh KPI", "Vùng", "Khu vực", "Size shop", "Trainer phụ trách"), "Data tổng hợp"):
+        if r["Vùng"] != "MB2": continue
+        n = len(pg.get(r["Store ID"], ()))
+        out[r["Tên shop"].lower()] = {"name": r["Tên shop"], "area": r["Khu vực"].upper(), "ch": f"{r['Kênh KPI']} · {r['Kênh nguồn']}", "size": r["Size shop"],
+                                      "pg": n, "tr": r["Trainer phụ trách"] or NO_TR, "t": quota(r["Kênh KPI"], r["Size shop"], n)}
+    for k, v in other.items():  # shop ngoài danh sách F2F: chỉ mượn trainer, không có target; có từ 2 trainer thì không đoán
+        if k not in out and len(v) == 1: out[k] = {"tr": next(iter(v))}
+    return out
 
 
 def channel(ch, shop):
     ch = clean(ch).upper()
-    if ch != "MWG": return ch or "KHÁC"
-    part = shop.split(" - ")
-    return "ĐMX" if len(part) > 2 and part[2].startswith("ĐM") else "TGDĐ"
+    if ch in ("MWG", "TGDĐ", "ĐMX"):
+        part = shop.split(" - ")
+        return "MWG · " + ("ĐMX" if len(part) > 2 and part[2].startswith("ĐM") else "TGDĐ")
+    return "OKA · " + ch if ch in ("FPT", "VIETTEL", "CELLPHONES", "HOÀNG HÀ", "NGUYEN KIM", "CLICKBUY", "OTHER KA", "DI ĐỘNG VIỆT") else "Khác · " + (ch or "?")
 
 
-def build(prog, emps, regions, tr):
+def build(prog, emps, regions, info):
     """Trả về (số tổng, chi tiết) của một chương trình."""
+    rule = prog["from"] >= RULE_FROM
     agg, shops, staff = {}, {}, []
+    row = lambda k: agg.setdefault(k, dict.fromkeys(("n", "co", "dat", "sub", "ok", "views", "t"), 0))
+    if rule:
+        for v in info.values():
+            if "t" not in v: continue
+            shops[(v["name"].lower(), v["area"])] = [v["name"], v["area"], v["ch"], v["tr"], 0, 0, 0, v["t"], v["size"], v["pg"]]
+            row((v["area"], v["tr"], v["ch"]))["t"] += v["t"]
     for e in emps:
         p = next((x for x in e.get("programs") or [] if x.get("program_id") == prog["id"]), None)
         if p is None: continue
-        shop, area = clean(e.get("store_name")) or NO_SHOP, clean(e.get("area")).upper()
-        t, ch = tr.get(shop.lower(), NO_TR), channel(e.get("channel"), shop)
+        shop = clean(e.get("store_name")) or NO_SHOP
+        v = info.get(shop.lower(), {})
+        area, t, ch = v.get("area") or clean(e.get("area")).upper(), v.get("tr", NO_TR), v.get("ch") or channel(e.get("channel"), shop)
         sub, ok = num(p.get("submitted")), num(p.get("approved"))
         links = [l for l in p.get("links") or [] if isinstance(l, dict)]
         views = sum(num(l.get("view_count")) for l in links)
-        a = agg.setdefault((area, t, ch), dict.fromkeys(("n", "co", "dat", "sub", "ok", "views"), 0))
-        s = shops.setdefault((shop, area), [shop, area, ch, t, 0, 0, 0])
+        a = row((area, t, ch))
+        s = shops.setdefault((shop.lower(), area), [shop, area, ch, t, 0, 0, 0, 0, v.get("size", ""), v.get("pg", 0)])
         a["n"] += 1; a["co"] += sub > 0; a["dat"] += ok > 0; a["sub"] += sub; a["ok"] += ok; a["views"] += views
         s[4] += 1; s[5] += sub > 0; s[6] += ok > 0
         if sub:
             staff.append([clean(e.get("full_name")), clean(e.get("employee_code")), area, ch, shop, t, sub, ok, views,
                           [[l.get("url"), l.get("status")] for l in links if str(l.get("url")).startswith("http")][:3]])
-    light = {**prog, "areas": [{"a": clean(r.get("label")).upper(), "t": num(r.get("target")), "n": num(r.get("total_staff"))} for r in regions],
-             "rows": [{"area": k[0], "trainer": k[1], "ch": k[2], **v} for k, v in sorted(agg.items())]}
+    areas = [{"a": clean(r.get("label")).upper(), "t": num(r.get("target")), "n": num(r.get("total_staff"))} for r in regions]
+    if rule:
+        for x in areas: x["t"] = sum(v["t"] for k, v in agg.items() if k[0] == x["a"])
+    light = {**prog, "rule": rule, "areas": areas, "rows": [{"area": k[0], "trainer": k[1], "ch": k[2], **v} for k, v in sorted(agg.items())]}
     return light, {"staff": staff, "shops": [v for _, v in sorted(shops.items())]}
 
 
@@ -92,10 +124,14 @@ def main():
         cr = service_account.Credentials.from_service_account_info(json.loads(os.environ["GOOGLE_SA_JSON"]),
             scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
         cr.refresh(Request())
-        r = requests.get(f"https://sheets.googleapis.com/v4/spreadsheets/{SHEET_ID}/values/{requests.utils.quote(TAB)}!A:P",
-                         headers={"Authorization": f"Bearer {cr.token}"}, timeout=90)
-        if r.status_code >= 300: raise ValueError(f"Không đọc được tab {TAB}: HTTP {r.status_code}")
-        tr = shop_trainers(r.json().get("values", []))
+
+        def sheet(sid, tab):
+            r = requests.get(f"https://sheets.googleapis.com/v4/spreadsheets/{sid}/values/{requests.utils.quote(tab)}",
+                             headers={"Authorization": f"Bearer {cr.token}"}, timeout=90)
+            if r.status_code >= 300: raise ValueError(f"Không đọc được tab {tab}: HTTP {r.status_code}")
+            return r.json().get("values", [])
+        info = shop_info(sheet(os.environ["F2F_SHEET_ID"].strip(), "Data tổng hợp"), sheet(SHEET_ID, TAB))
+        if sum("t" in v for v in info.values()) < 300: raise ValueError("Dừng: Sheet F2F có quá ít shop MB2 để tính target")
         oldest = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
         progs = [{"id": p["id"], "cid": c["id"], "name": clean(p["name"]), "camp": clean(c["name"]), "pf": clean(p.get("platform")),
                   "from": vn_date(p.get("start_date")), "to": vn_date(p.get("end_date"))}
@@ -110,7 +146,7 @@ def main():
             f = dict(campaignId=p["cid"], programId=p["id"], vung="MB2", area="all")
             e = get("employees", **f, search="", page=1, limit=50000)
             if len(e["employees"]) < num(e.get("total")): raise ValueError(f"{p['name']}: chỉ đọc được {len(e['employees'])}/{e.get('total')} nhân sự")
-            a, d = build(p, e["employees"], get("region-breakdown", **f)["breakdown"], tr)
+            a, d = build(p, e["employees"], get("region-breakdown", **f)["breakdown"], info)
             n = sum(x["n"] for x in a["rows"])
             if not n or n < 0.5 * old.get(p["id"], 0): raise ValueError(f"Dừng: {p['name']} chỉ còn {n} nhân sự, lần trước {old.get(p['id'], 0)}")
             out.append(a); det[str(p["id"])] = d
@@ -126,7 +162,7 @@ def main():
         log(True, n, " · ".join(f"{p['name']}: {sum(x['dat'] for x in p['rows'])}/{sum(x['t'] for x in p['areas'])} người đạt" for p in out)
             + f" · có trainer {round(100 * sum(x['n'] for x in rows if x['trainer'] != NO_TR) / n)}%")
     except Exception as e:
-        log(False, 0, str(e)); sys.exit(1)
+        log(False, 0, str(e).replace(os.environ.get("F2F_SHEET_ID", "").strip() or "\0", "***")); sys.exit(1)
 
 
 if __name__ == "__main__":
