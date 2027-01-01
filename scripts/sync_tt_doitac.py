@@ -31,10 +31,9 @@ def vn_date(s):  # nguồn lưu 0h giờ VN dưới dạng UTC
 
 
 def quota(kpi, size, pg):
-    """Định mức đối tác 1/2027: số nhân sự đối tác cần có clip của một shop."""
-    if kpi == "MWG": return pg * (5 if size in ("S", "A", "B") else 3) if pg else 2
-    if kpi == "OKA": return pg * 3 if pg else 1
-    return 0
+    """Định mức đối tác 1/2027: số nhân sự đối tác cần có clip của một shop. Shop 2 PG vẫn tính một lần theo size."""
+    if kpi == "MWG": return (5 if size in ("S", "A", "B") else 3) if pg else 2
+    return 3 if pg else 1
 
 
 def table(rows, need, tab):
@@ -53,20 +52,22 @@ def shop_info(f2f, gan):
     out = {}
     for r in table(f2f, ("Store ID", "Tên shop", "Kênh nguồn", "Kênh KPI", "Vùng", "Khu vực", "Size shop", "Trainer phụ trách"), "Data tổng hợp"):
         if r["Vùng"] != "MB2": continue
-        n = len(pg.get(r["Store ID"], ()))
-        out[r["Tên shop"].lower()] = {"name": r["Tên shop"], "area": r["Khu vực"].upper(), "ch": f"{r['Kênh KPI']} · {r['Kênh nguồn']}", "size": r["Size shop"],
-                                      "pg": n, "tr": r["Trainer phụ trách"] or NO_TR, "t": quota(r["Kênh KPI"], r["Size shop"], n)}
+        n, ch = len(pg.get(r["Store ID"], ())), channel(r["Kênh nguồn"])
+        if not ch:  # Hoàng Hà, Nguyễn Kim...: không có trong bảng target
+            out[r["Tên shop"].lower()] = {"ch": None}
+            continue
+        out[r["Tên shop"].lower()] = {"name": r["Tên shop"], "area": r["Khu vực"].upper(), "ch": ch, "size": r["Size shop"],
+                                      "pg": n, "tr": r["Trainer phụ trách"] or NO_TR, "t": quota(ch, r["Size shop"], n)}
     for k, v in other.items():  # shop ngoài danh sách F2F: chỉ mượn trainer, không có target; có từ 2 trainer thì không đoán
         if k not in out and len(v) == 1: out[k] = {"tr": next(iter(v))}
     return out
 
 
-def channel(ch, shop):
+def channel(ch):
+    """Chỉ các kênh có trong bảng target: MWG (gộp TGDĐ + ĐMX) và OKA (FPT, Viettel, CellphoneS). Kênh khác -> None."""
     ch = clean(ch).upper()
-    if ch in ("MWG", "TGDĐ", "ĐMX"):
-        part = shop.split(" - ")
-        return "MWG · " + ("ĐMX" if len(part) > 2 and part[2].startswith("ĐM") else "TGDĐ")
-    return "OKA · " + ch if ch in ("FPT", "VIETTEL", "CELLPHONES", "HOÀNG HÀ", "NGUYEN KIM", "CLICKBUY", "OTHER KA", "DI ĐỘNG VIỆT") else "Khác · " + (ch or "?")
+    if ch in ("MWG", "TGDĐ", "ĐMX"): return "MWG"
+    return "OKA · " + ch if ch in ("FPT", "VIETTEL", "CELLPHONES") else None
 
 
 def build(prog, emps, regions, info):
@@ -84,7 +85,8 @@ def build(prog, emps, regions, info):
         if p is None: continue
         shop = clean(e.get("store_name")) or NO_SHOP
         v = info.get(shop.lower(), {})
-        area, t, ch = v.get("area") or clean(e.get("area")).upper(), v.get("tr", NO_TR), v.get("ch") or channel(e.get("channel"), shop)
+        area, t, ch = v.get("area") or clean(e.get("area")).upper(), v.get("tr", NO_TR), v["ch"] if "ch" in v else channel(e.get("channel"))
+        if not ch: continue
         sub, ok = num(p.get("submitted")), num(p.get("approved"))
         links = [l for l in p.get("links") or [] if isinstance(l, dict)]
         views = sum(num(l.get("view_count")) for l in links)
