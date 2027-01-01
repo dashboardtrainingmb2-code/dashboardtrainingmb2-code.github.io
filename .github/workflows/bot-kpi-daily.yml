@@ -2,7 +2,16 @@ name: Ollie KPI daily
 
 on:
   schedule:
-    - cron: "17 0 * * *"   # 07:17 giờ VN, bộ gửi tự đợi 08:00 (GitHub có thể chạy trễ)
+    # GitHub thường chạy lịch trễ 2-8 tiếng. Đặt nhiều lượt từ tối hôm trước: lượt nào tới
+    # trong khoảng 02:15-08:00 thì đợi đúng 08:00 rồi gửi; sổ gửi chặn gửi trùng.
+    - cron: "23 13 * * *"  # 20:23 giờ VN
+    - cron: "53 14 * * *"  # 21:53
+    - cron: "23 16 * * *"  # 23:23
+    - cron: "53 17 * * *"  # 00:53
+    - cron: "23 19 * * *"  # 02:23
+    - cron: "53 20 * * *"  # 03:53
+    - cron: "23 22 * * *"  # 05:23
+    - cron: "17 0 * * *"   # 07:17
     - cron: "12 1 * * *"   # 08:12 đối soát: đã đủ thì không gửi gì
   workflow_dispatch:
     inputs:
@@ -26,7 +35,7 @@ concurrency:
 jobs:
   kpi:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 358
     defaults:
       run:
         working-directory: bot

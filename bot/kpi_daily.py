@@ -19,7 +19,7 @@ import settings
 from git_store import StoreError, ledger_store, snapshot_store
 
 KIND = "kpi_daily"
-MAX_WAIT = 90 * 60
+MAX_WAIT = 345 * 60          # GitHub chạy lịch trễ 2-8 tiếng nên đặt lịch từ tối hôm trước rồi đợi
 
 
 class Refused(Exception):
@@ -32,6 +32,12 @@ def recipients(cfg):
         allowed = set(cfg.get("allowed_test_staff_ids", []))
         people = [p for p in people if p.staff_id in allowed]
     return people
+
+
+def off_hours(now):
+    """Lượt theo lịch rơi vào buổi tối hoặc quá sớm để đợi: bỏ qua, lượt sau lo."""
+    due = now.replace(hour=8, minute=0, second=0, microsecond=0)
+    return now.hour >= 20 or (due - now).total_seconds() > MAX_WAIT
 
 
 def wait_until_eight(clock=settings.now_vn, sleep=time.sleep):
@@ -107,6 +113,9 @@ def send():
     cfg = settings.load_config()
     if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and not cfg.get("schedule_enabled"):
         show({"skipped": "schedule_disabled", "messages_sent": 0})
+        return 0
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and off_hours(settings.now_vn()):
+        show({"skipped": "off_hours", "messages_sent": 0})
         return 0
     people = recipients(cfg)
     if not cfg.get("live_send_enabled"):

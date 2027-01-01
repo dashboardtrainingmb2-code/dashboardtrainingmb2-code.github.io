@@ -126,7 +126,9 @@ def test_waits_until_eight():
     t = [NOW.replace(hour=7, minute=17)]
     end = kpi_daily.wait_until_eight(lambda: t[0], lambda s: t.__setitem__(0, t[0] + timedelta(seconds=s)))
     assert end >= NOW.replace(hour=8, minute=0)
-    with pytest.raises(kpi_daily.Refused): kpi_daily.wait_until_eight(lambda: NOW.replace(hour=5))
+    with pytest.raises(kpi_daily.Refused): kpi_daily.wait_until_eight(lambda: NOW.replace(hour=1))
+    for hour, skip in ((0, True), (1, True), (3, False), (7, False), (9, False), (15, False), (20, True), (23, True)):
+        assert kpi_daily.off_hours(NOW.replace(hour=hour)) is skip
 
 # --- Gửi và sổ
 class Fake:
