@@ -1840,7 +1840,7 @@ $('#app').addEventListener('change',async e=>{const id=e.target.id,v=e.target.va
 /* ---------- TRUYỀN THÔNG THEO THÁNG (số otraining tự đồng bộ + cấu hình tháng import từ Excel) ---------- */
 Object.assign(S,{mtGrp:'noibo',mtP:null,mtArea:'all',mtTr:'all',mtQ:'',mtTab:'area',gan:{},ganV:'none',ganA:'all',ganQ:''});
 let MCFG={},MCFG_OK=false,MT_SNAPPED={};
-const MT_GRP={noibo:'Nội bộ',fm:'FM',a2o:'A2O'};
+const MT_GRP={noibo:'Nội bộ',fm:'FM',a2o:'A2O',doitac:'Đối tác'};
 const MT_AREAS=['HA NOI','QUANG NINH','THANH HOA','VINH'];
 const p2=n=>String(n).padStart(2,'0');
 const pkey=p=>p.campaign_type+':'+p.program_id;
@@ -1896,7 +1896,7 @@ async function mtSaveSnaps(){
   if(!ch)return;Object.keys(sn).sort().slice(0,-45).forEach(d=>delete sn[d]);
   const{error}=await sb.from('mb2_media_month').upsert({month:mk,key:'snaps',data:sn,updated_at:new Date().toISOString()});
   if(!error){MCFG[mk]=MCFG[mk]||{};MCFG[mk].snaps=sn}}
-async function mtLoad(){const{data,error}=await sb.from('mb2_media_month').select('month,key,data,updated_at,updated_by').not('key','in','(ftf_shops,testol)').limit(1000);
+async function mtLoad(){const{data,error}=await sb.from('mb2_media_month').select('month,key,data,updated_at,updated_by').not('key','in','(ftf_shops,testol,ttdt_ct)').limit(1000);
   MCFG_OK=!error;MCFG={};(data||[]).forEach(r=>{MCFG[r.month]=MCFG[r.month]||{};MCFG[r.month][r.key]=r.data;if(r.key==='cfg')MCFG[r.month].cfgAt=r.updated_at})}
 const dlt=v=>v==null?'':v>0?` <small style="color:var(--g)">▲${v}</small>`:v<0?` <small style="color:var(--red)">▼${-v}</small>`:` <small style="color:var(--mut)">=</small>`;
 const pctTxt=(a,b)=>b?Math.round(a/b*1000)/10+'%':'—';
@@ -1904,6 +1904,7 @@ const gapTxt=(ok,t,pt)=>{if(!t)return'—';const g=Math.round(ok-t*pt);return `<
 function pMediaMonth(){
   if(!LIVE)return'';
   const all=mtPrograms(),grps=[...new Set(all.map(p=>p.campaign_type))];
+  if(MCFG.all?.ttdt)grps.push('doitac');
   if(!grps.includes(S.mtGrp))S.mtGrp=grps.includes('noibo')?'noibo':grps[0]||'noibo';
   const list=all.filter(p=>p.campaign_type===S.mtGrp);
   const p=list.find(x=>pkey(x)===S.mtP)||list.find(x=>mtTime(mtRange(x)).st==='Đang chạy'||mtTime(mtRange(x)).st==='Ngày cuối')||list[0];
@@ -1912,7 +1913,8 @@ function pMediaMonth(){
   const C=MCFG[mkey()]||{};
   const head=`<div class="head" style="margin-top:12px"><div><h3 style="font-size:17px;color:var(--g)">Truyền thông · Tháng ${S.month}/${S.year} ${badge(1,'otraining')}</h3><div class="sub">Tiến độ tự đồng bộ từ otraining mỗi sáng · Target, PG shop demo, trainer theo file import tháng${C.cfg?.file?`: <b>${esc(C.cfg.file)}</b> (${new Date(C.cfgAt).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})})`:''}</div></div><span class="sp"></span>${imp}</div><div class="note" id="mtMsg" hidden></div>
   ${MCFG_OK?'':'<div class="note w">Chưa có bảng <b>mb2_media_month</b> trên Supabase nên chưa lưu được target/DS shop demo. Đang tính target mặc định = số PG × số clip.</div>'}
-  <div class="chips">${grps.map(g=>`<button class="chip ${g===S.mtGrp?'on':''}" data-mtg="${g}">${esc(MT_GRP[g]||g.toUpperCase())} ${all.filter(x=>x.campaign_type===g).length}</button>`).join('')}</div>`;
+  <div class="chips">${grps.map(g=>`<button class="chip ${g===S.mtGrp?'on':''}" data-mtg="${g}">${esc(MT_GRP[g]||g.toUpperCase())} ${g==='doitac'?dtProgs().length:all.filter(x=>x.campaign_type===g).length}</button>`).join('')}</div>`;
+  if(S.mtGrp==='doitac')return head+dtBody();
   if(!p)return head+`<div class="note">Tháng ${S.month}/${S.year} chưa có chương trình truyền thông nào.</div>`;
   const prog=`<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:14px">${list.map(x=>{const r=mtRange(x),tm=mtTime(r),c=mtCompute(x),pc=c.tot.t?Math.round(c.tot.ok/c.tot.t*100):0,on=x===p;
     return `<button class="st" data-mtp="${esc(pkey(x))}" style="text-align:left;cursor:pointer;${on?'border:2px solid var(--g);background:var(--soft)':''}"><div class="h">${ddmm(r.from)} – ${ddmm(r.to)} · ${tm.st}</div><div class="l" style="margin:4px 0;font-size:13px">${esc(x.program_name)}</div><div class="bar" style="height:8px"><i style="width:${Math.min(100,pc)}%;background:${col(pc)}"></i></div><div class="h" style="margin-top:4px">${c.tot.ok}/${c.tot.t} clip · <b style="color:${col(pc)}">${pc}%</b> · thời gian ${Math.round(tm.pct*100)}%</div></button>`}).join('')}</div>`;
@@ -1944,6 +1946,57 @@ function pMediaMonth(){
   const tabs=`<div class="utabs">${[['area','Khu vực'],['trainer','Trainer'],['pend',`Chưa hoàn thành (${c.tot.pg-c.tot.done})`],...(ME.role==='admin'?[['gan',`Gán trainer (${c.rows.filter(r=>r.trainer===NO_TR).length})`]]:[]),['top','Top PG & link']].map(([k,l])=>`<button class="utab ${S.mtTab===k?'on':''}" data-mtt="${k}">${l}</button>`).join('')}</div>`;
   const body={area:areaT,trainer:trT,pend:pendT,top:topT,gan:S.mtTab==='gan'&&ME.role==='admin'?ganCard(c):''}[S.mtTab]||areaT;
   return head+prog+cards+tabs+body+mtCfgCard()}
+/* ----- Truyền thông ĐỐI TÁC: robot sync_tt_doitac.py ghi key 'ttdt' (số tổng) và 'ttdt_ct' (chi tiết, tải khi mở) ----- */
+const DT={p:'',tab:'area',area:'all',tr:'all',ch:'all',q:'',pg:1,ct:null,ld:0,err:''};
+function dtProgs(){const m=mkey();return(MCFG.all?.ttdt?.progs||[]).filter(p=>p.from.slice(0,7)<=m&&p.to.slice(0,7)>=m).sort((a,b)=>b.from.localeCompare(a.from)||b.id-a.id)}
+const dtT=n=>n===NO_TR?n:mtTrainer(n);
+const dtProg=()=>{const l=dtProgs();return l.find(p=>String(p.id)===DT.p)||l[0]||null};
+async function dtLoad(){if(DT.ct||DT.ld)return;DT.ld=1;DT.err='';const{data,error}=await sb.from('mb2_media_month').select('data').eq('month','all').eq('key','ttdt_ct').maybeSingle();DT.ld=0;if(error||!data)DT.err=error?error.message:'chưa có dữ liệu chi tiết';else DT.ct=data.data.progs;if(S.mtGrp==='doitac')render()}
+const dtMine=a=>!isTrainerMode()||areaEq(a,normArea(ME.area));
+/* lọc chung cho số tổng, shop, người */
+const dtOk=(a,t,c)=>dtMine(a)&&(DT.area==='all'||a===DT.area)&&(DT.tr==='all'||dtT(t)===DT.tr)&&(DT.ch==='all'||c===DT.ch);
+function dtCalc(p){const rows=p.rows.filter(r=>dtOk(r.area,r.trainer,r.ch)),d=(DT.ct||{})[p.id],shops=d?d.shops.filter(x=>dtOk(x[1],x[3],x[2])):null,staff=d?d.staff.filter(x=>dtOk(x[2],x[5],x[3])):null;
+  const sum=l=>l.reduce((o,r)=>{for(const k of['co','dat','sub','ok','views'])o[k]+=r[k];o.hr+=r.n;return o},{hr:0,co:0,dat:0,sub:0,ok:0,views:0});
+  const whole=DT.tr==='all'&&DT.ch==='all',areas=p.areas.filter(x=>dtMine(x.a)&&(DT.area==='all'||x.a===DT.area)),sh=f=>{if(!shops)return null;const l=shops.filter(f);return{n:l.length,ok:l.filter(x=>x[6]>0).length}};
+  return{p,tm:mtTime({from:p.from,to:p.to}),tot:{...sum(rows),t:whole?areas.reduce((s,x)=>s+x.t,0):null,sh:sh(()=>1)},shops,staff,
+    A:areas.map(x=>({n:x.a,...sum(rows.filter(r=>r.area===x.a)),t:whole?x.t:null,sh:sh(y=>y[1]===x.a)})),
+    T:f2Group(rows.map(r=>({...r,k:r.area+'|'+dtT(r.trainer)})),'k').map(([k,l])=>{const[a,n]=k.split('|');return{a,n,...sum(l),sh:sh(y=>y[1]===a&&dtT(y[3])===n)}}).sort((x,y)=>MT_AREAS.indexOf(x.a)-MT_AREAS.indexOf(y.a)||y.dat-x.dat),
+    C:f2Group(rows,'ch').map(([n,l])=>({n,...sum(l),sh:sh(y=>y[2]===n)})).sort((x,y)=>y.hr-x.hr)}}
+function dtList(c){const q=norm(DT.q);return DT.tab==='shop'?(c.shops||[]).filter(x=>!x[5]&&x[0]!=='(Chưa rõ shop)'&&(!q||norm(x[0]+x[3]).includes(q))).sort((a,b)=>MT_AREAS.indexOf(a[1])-MT_AREAS.indexOf(b[1])||a[3].localeCompare(b[3],'vi')||b[4]-a[4])
+  :(c.staff||[]).filter(x=>!q||norm(x[0]+x[1]+x[4]+x[5]).includes(q)).sort((a,b)=>b[7]-a[7]||b[8]-a[8])}
+function dtBody(){const L=dtProgs(),p=dtProg();if(!p)return `<div class="note">Tháng ${S.month}/${S.year} chưa có chương trình truyền thông đối tác nào trên otraining.</div>`;
+  if(!DT.ct&&!DT.err)setTimeout(dtLoad);const c=dtCalc(p),{tot,tm}=c,D=MCFG.all.ttdt,wait=DT.err?'Lỗi tải':'…',shc=x=>x.sh?pbar(x.sh.ok,x.sh.n):wait;
+  const uq=(k,f=x=>x)=>[...new Set(p.rows.filter(r=>dtMine(r.area)&&(k!=='trainer'||DT.area==='all'||r.area===DT.area)).map(r=>f(r[k])))].sort((a,b)=>a.localeCompare(b,'vi'));
+  const sel=(k,n,all,l)=>`<select data-dt="${k}" aria-label="${n}"><option value="all">${all}</option>${l.map(x=>`<option ${x===DT[k]?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  const prog=`<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:14px">${L.map(x=>{const ok=x.rows.filter(r=>dtMine(r.area)).reduce((s,r)=>s+r.dat,0),t=x.areas.filter(r=>dtMine(r.a)).reduce((s,r)=>s+r.t,0),w=mtTime({from:x.from,to:x.to}),pc=t?Math.round(ok/t*100):0;
+    return `<button class="st" data-dtp="${x.id}" style="text-align:left;cursor:pointer;${x===p?'border:2px solid var(--g);background:var(--soft)':''}"><div class="h">${ddmm(x.from)} – ${ddmm(x.to)} · ${w.st}</div><div class="l" style="margin:4px 0;font-size:13px">${esc(x.name)}</div><div class="bar" style="height:8px"><i style="width:${Math.min(100,pc)}%;background:${col(pc)}"></i></div><div class="h" style="margin-top:4px">${ok}/${t} người đạt · <b style="color:${col(pc)}">${pc}%</b> · thời gian ${Math.round(w.pct*100)}%</div></button>`}).join('')}</div>`;
+  const st=(h,v,d,cl)=>`<div class="st"><div class="h">${h}</div><div class="v" style="color:${cl||'inherit'}">${v}</div><div class="h">${d}</div></div>`,sm=v=>`<small style="font-size:14px;color:var(--mut)">/${v}</small>`;
+  const cards=`<div class="note"><b>${esc(p.name)}</b> · ${esc(p.camp)} · ${ddmm(p.from)}–${ddmm(p.to)} · ${tm.st}${tm.st==='Đang chạy'?` · còn ${tm.left} ngày`:''} · Chuẩn đạt: <b>1 nhân sự đối tác có từ 1 clip được duyệt</b> · Target otraining giao theo khu vực · otraining quét lúc ${new Date(D.src_at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</div>
+  <div class="head" style="margin:10px 0">${isTrainerMode()?'':sel('area','Khu vực','Tất cả khu vực',p.areas.map(x=>x.a))}${sel('tr','Trainer','Tất cả trainer',uq('trainer',dtT))}${sel('ch','Kênh','Tất cả kênh',uq('ch'))}<span class="sp"></span>${noExport()?'':'<button class="btn s" id="dtCopy">📋 Copy tin nhắc</button><button class="btn s" id="dtXls">⬇ Excel</button>'}</div>
+  <div class="stats">${st(tot.t==null?'NGƯỜI ĐẠT':'NGƯỜI ĐẠT / TARGET',tot.dat+(tot.t==null?'':sm(tot.t)),tot.t==null?'Target chỉ giao theo khu vực':`${pctTxt(tot.dat,tot.t)} target · chênh lệch ${gapTxt(tot.dat,tot.t,tm.pct)}`,tot.t?col(tot.dat/tot.t*100):'var(--g)')}
+   ${st('SHOP CÓ NGƯỜI ĐẠT',tot.sh?tot.sh.ok+sm(tot.sh.n):wait,tot.sh?`${pctTxt(tot.sh.ok,tot.sh.n)} shop`:'','var(--g)')}
+   ${st('CLIP ĐƯỢC DUYỆT',tot.ok+sm(tot.sub),`${tot.sub-tot.ok} clip chưa duyệt hoặc bị loại · ${tot.views.toLocaleString('vi')} lượt xem`)}
+   ${st('TIẾN ĐỘ THỜI GIAN',Math.round(tm.pct*100)+'%',`Ngày ${tm.el}/${tm.tot} · ${tot.hr.toLocaleString('vi')} nhân sự đối tác`)}</div>`;
+  const tabs=`<div class="utabs">${[['area','Khu vực'],['trainer','Trainer'],['ch','Kênh'],['shop',`Shop chưa có bài${c.shops?` (${c.shops.filter(x=>!x[5]&&x[0]!=='(Chưa rõ shop)').length})`:''}`],['staff',`Người đã đăng (${tot.co})`]].map(([k,l])=>`<button class="utab ${DT.tab===k?'on':''}" data-dtt="${k}">${l}</button>`).join('')}</div>`;
+  const tb=(h,sub,hd,l,first)=>`<section class="card"><h3>${h}</h3><div class="sub">${sub}</div><div class="scroll"><table class="stack"><thead><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${l.map(x=>`<tr>${first(x)}<td class="n">${x.dat}${tot.dat?` <small style="color:var(--mut)">${Math.round(x.dat/tot.dat*100)}%</small>`:''}</td><td>${shc(x)}</td><td class="n">${x.ok}/${x.sub}</td><td class="n">${x.hr.toLocaleString('vi')}</td></tr>`).join('')}</tbody></table></div></section>`;
+  const H=['Người đạt','Shop có người đạt / Shop','Clip duyệt / Nộp','Nhân sự'],lst=dtList(c),per=20,pages=Math.max(1,Math.ceil(lst.length/per));DT.pg=Math.min(DT.pg,pages);const pg=lst.slice((DT.pg-1)*per,DT.pg*per);
+  const pager=pages>1?`<div class="pager"><button data-dtpg="${DT.pg-1}" ${DT.pg<2?'disabled':''} aria-label="Trang trước">‹</button><button class="on">${DT.pg}/${pages}</button><button data-dtpg="${DT.pg+1}" ${DT.pg>=pages?'disabled':''} aria-label="Trang sau">›</button></div>`:'';
+  const big=(h,sub,hd,tr)=>`<section class="card"><div class="head"><div><h3>${h}</h3><div class="sub">${sub}</div></div><span class="sp"></span><input type="search" id="dtQ" placeholder="Tìm tên, shop, trainer…" value="${esc(DT.q)}" aria-label="Tìm"></div>${!DT.ct?`<div class="note">${DT.err?'Không tải được chi tiết: '+esc(DT.err):'Đang tải chi tiết…'}</div>`:lst.length?`<div class="scroll"><table class="stack"><thead><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${pg.map(tr).join('')}</tbody></table></div>${pager}`:'<div class="note">Không có dòng nào trong bộ lọc.</div>'}</section>`;
+  const mut=x=>`<td style="color:var(--mut)">${esc(x)}</td>`;
+  const body=DT.tab==='trainer'?tb('Theo trainer','Trainer ghép theo shop trên Sheet gán shop · otraining không giao target theo trainer',['Khu vực','Trainer',...H],c.T,x=>mut(x.a)+`<td><b>${esc(x.n)}</b></td>`)
+    :DT.tab==='ch'?tb('Theo kênh','% = tỷ trọng người đạt',['Kênh',...H],c.C,x=>`<td><b>${esc(x.n)}</b></td>`)
+    :DT.tab==='shop'?big(`Shop chưa có ai nộp bài · ${lst.length} shop`,'Sắp xếp theo trainer, shop đông nhân sự trước',['Khu vực','Trainer','Shop','Kênh','Nhân sự'],x=>`<tr>${mut(x[1])}<td>${esc(dtT(x[3]))}</td><td><b>${esc(x[0])}</b></td><td>${esc(x[2])}</td><td class="n">${x[4]}</td></tr>`)
+    :DT.tab==='staff'?big(`Người đã đăng bài · ${lst.length} người`,'Sắp xếp theo clip duyệt, lượt xem',['Họ tên','Khu vực','Trainer','Shop','Duyệt / Nộp','Lượt xem','Link'],x=>`<tr><td><b>${esc(x[0])}</b> <small style="color:var(--mut)">${esc(x[1])}</small></td>${mut(x[2])}<td>${esc(dtT(x[5]))}</td><td><div style="font-size:10px">${esc(x[4])}</div></td><td class="n"><b style="color:${x[7]?'var(--g)':'var(--red)'}">${x[7]}/${x[6]}</b></td><td class="n">${x[8].toLocaleString('vi')}</td><td>${x[9].map((l,i)=>`<a href="${esc(/^https?:/.test(l[0])?l[0]:'#')}" target="_blank" rel="noopener" class="tag" style="${l[1]==='approved'?'':'background:#fde8eb;color:var(--red)'}" title="${esc(l[1])}">Link ${i+1}</a>`).join(' ')||'—'}</td></tr>`)
+    :`<section class="card"><h3>Theo khu vực</h3><div class="sub">Chênh lệch = người đạt − target × % thời gian (âm là đang chậm)</div><div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>Người đạt / Target</th><th>Chênh lệch</th><th>${H[1]}</th><th>${H[2]}</th><th>${H[3]}</th></tr></thead><tbody>${[...c.A,...(c.A.length>1?[{...tot,n:'TỔNG MB2',z:1}]:[])].map(x=>`<tr${x.z?' style="background:var(--soft)"':''}><td><b>${esc(x.n)}</b></td><td>${x.t==null?x.dat:pbar(x.dat,x.t)}</td><td class="n">${x.t==null?'—':gapTxt(x.dat,x.t,tm.pct)}</td><td>${shc(x)}</td><td class="n">${x.ok}/${x.sub}</td><td class="n">${x.hr.toLocaleString('vi')}</td></tr>`).join('')}</tbody></table></div></section>`;
+  return prog+cards+tabs+body}
+function dtMsg(){const c=dtCalc(dtProg()),{p,tm,tot}=c,g=[[],[],[]];c.A.filter(x=>x.t).forEach(x=>{const need=x.t-x.dat,late=x.t*tm.pct-x.dat;g[need<=0?2:late>0?0:1].push(need<=0?x.n:`${x.n} ${x.dat}/${x.t} (+${need} người)`)});
+  const L=[`📣 TRUYỀN THÔNG ĐỐI TÁC: ${p.name} (${ddmm(p.from)}–${ddmm(p.to)})${tm.st==='Đang chạy'?` · còn ${tm.left} ngày`:tm.st==='Ngày cuối'?' · HÔM NAY LÀ NGÀY CUỐI':''}`,'Hi anh em !',`Đã có ${tot.dat}${tot.t?'/'+tot.t:''} nhân sự đối tác đạt${tot.t?` (${pctTxt(tot.dat,tot.t)})`:''}${tot.sh?`, ${tot.sh.ok}/${tot.sh.n} shop có người đạt`:''}.`];
+  if(g[0].length)L.push('','🔴 CẢNH BÁO: ĐANG CHẬM',...g[0].map(x=>'‼️ '+x));if(g[1].length)L.push('','🟠 NHẮC NHỞ: CẦN HOÀN THÀNH NỐT',...g[1].map(x=>'⚠️ '+x));if(g[2].length)L.push('','🟢 ĐÃ ĐẠT 👏',g[2].join(', '));
+  const T=c.T.filter(x=>x.n!==NO_TR&&x.sh);if(T.length)L.push('','👉 THEO TRAINER',...T.map(x=>`${x.n.toUpperCase()} ${x.dat} người đạt | ${x.sh.ok}/${x.sh.n} shop`));
+  L.push('','📌 VIỆC CẦN LÀM','1. Ưu tiên shop đông nhân sự chưa có bài.','2. Kiểm tra clip bị loại, hướng dẫn đăng lại đúng yêu cầu.','3. Báo a kết quả cuối ngày.','','Anh em dồn lực về đích nhé! 💪');return L.join('\n')}
+async function dtExport(){if(!DT.ct){toast('Đang tải chi tiết, thử lại sau vài giây');return}const c=dtCalc(dtProg()),h=['Người đạt','Shop có người đạt','Tổng shop','Clip duyệt','Clip nộp','Nhân sự'],v=x=>[x.dat,x.sh?.ok??'',x.sh?.n??'',x.ok,x.sub,x.hr];
+  try{await saveXLSX([['Khu vuc',[['Khu vực','Target',...h],...c.A.map(x=>[x.n,x.t??'',...v(x)])]],['Trainer',[['Khu vực','Trainer',...h],...c.T.map(x=>[x.a,x.n,...v(x)])]],
+    ['Shop chua co bai',[['Khu vực','Trainer','Shop','Kênh','Nhân sự'],...c.shops.filter(x=>!x[5]).map(x=>[x[1],dtT(x[3]),x[0],x[2],x[4]])]],['Nguoi da dang',[['Họ tên','Mã NV','Khu vực','Kênh','Shop','Trainer','Nộp','Duyệt','Lượt xem','Link'],...c.staff.map(x=>[x[0],x[1],x[2],x[3],x[4],dtT(x[5]),x[6],x[7],x[8],x[9].map(l=>l[0]).join('\n')])]]],`TruyenThong_DoiTac_${norm(c.p.name)}_${todayVN()}.xlsx`);toast('Đã xuất file Excel')}catch(e){toast(e.message)}}
 const NO_TR='(Chưa gán trainer)';
 const ganKey=()=>{const n=Object.keys(S.gan).length;return n?`Lưu ${n} thay đổi`:'Chưa có thay đổi'};
 function ganRows(c){const on=(LIVE.pgs||[]).filter(isOn),by=new Map((LIVE.pgs||[]).map(p=>[String(p.code),p]));
@@ -2065,6 +2118,11 @@ $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');
   if(d.mtg){S.mtGrp=d.mtg;S.mtP=null;render()}
   if(d.mtp){S.mtP=d.mtp;S.mtPg=1;render()}
   if(d.mtt){S.mtTab=d.mtt;S.mtPg=1;render()}
+  if(d.dtp){Object.assign(DT,{p:d.dtp,pg:1});render()}
+  if(d.dtt){Object.assign(DT,{tab:d.dtt,pg:1,q:''});render()}
+  if(d.dtpg){DT.pg=Math.max(1,+d.dtpg);render()}
+  if(b.id==='dtCopy')copy(dtMsg(),'Đã copy tin nhắc đối tác');
+  if(b.id==='dtXls')return dtExport();
   if(d.gango){S.mtTab='gan';S.ganV='none';S.ganA='all';S.ganQ=d.gango;S.mtPg=1;render()}
   if(d.ganv){S.ganV=d.ganv;S.mtPg=1;render()}
   if(b.id==='ganSave')return ganSave(b);
@@ -2081,10 +2139,12 @@ $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');
       ['Theo trainer',[['Khu vực','Trainer','Target','Clip đúng','% đạt','PG','PG đạt','Bị loại'],...c.T.map(x=>[x.a,x.n,x.t,x.ok,x.t?Math.round(x.ok/x.t*1000)/10:0,x.pg,x.done,x.rej])]]],`TruyenThong_${p.program_name.replace(/[^\p{L}\p{N}]+/gu,'_')}_${todayVN()}.xlsx`)}});
 $('#app').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
   if(e.target.dataset.gan){const c=e.target.dataset.gan;ganSet({code:c,ov:ganOf(c)},v);const b=$('#ganSave');if(b){b.textContent=ganKey();b.disabled=!Object.keys(S.gan).length}}
+  if(e.target.dataset.dt){const k=e.target.dataset.dt;DT[k]=v;if(k==='area')DT.tr='all';DT.pg=1;render()}
   if(id==='ganA'){S.ganA=v;S.mtPg=1;render()}
   if(id==='mtArea'){S.mtArea=v;S.mtPg=1;render()}if(id==='mtTr'){S.mtTr=v;S.mtPg=1;render()}
   if(id==='mtFile'&&e.target.files[0]){mtImport(e.target.files[0]);e.target.value=''}});
-$('#app').addEventListener('input',e=>{if(e.target.id==='ganQ'){S.ganQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#ganQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}
+$('#app').addEventListener('input',e=>{if(e.target.id==='dtQ'){DT.q=e.target.value;DT.pg=1;const pos=e.target.selectionStart;render();const i=$('#dtQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}
+  if(e.target.id==='ganQ'){S.ganQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#ganQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}
   if(e.target.id==='mtQ'){S.mtQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#mtQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}});
 
 /* ---------- TRANG CỦA SALE: máy chủ chỉ trả về số của bản thân sale và PG sale phụ trách (hàm mb2_sale_data) ---------- */
