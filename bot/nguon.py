@@ -53,7 +53,7 @@ def read_hub(now):
         "media_staff": _get("mb2_media_staff", "campaign_type,program_id,employee_code",
                             select="campaign_type,program_id,employee_code,area,approved,target,updated_at"),
         "media_month": _get("mb2_media_month", "month,key", select="month,key,data",
-                            key="in.(cfg,demo,tmap,ftf,org)", month=f"in.(all,{','.join(use)})"),
+                            key="in.(cfg,demo,tmap,ftf,org,tassign)", month=f"in.(all,{','.join(use)})"),
     }
     if not tables["trainers"]:
         raise SourceError("trainers_empty")

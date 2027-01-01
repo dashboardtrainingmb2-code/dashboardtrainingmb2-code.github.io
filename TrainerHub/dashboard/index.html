@@ -1838,7 +1838,7 @@ $('#app').addEventListener('change',async e=>{const id=e.target.id,v=e.target.va
 
 /* ---------- ROUTER ---------- */
 /* ---------- TRUYỀN THÔNG THEO THÁNG (số otraining tự đồng bộ + cấu hình tháng import từ Excel) ---------- */
-Object.assign(S,{mtGrp:'noibo',mtP:null,mtArea:'all',mtTr:'all',mtQ:'',mtTab:'area'});
+Object.assign(S,{mtGrp:'noibo',mtP:null,mtArea:'all',mtTr:'all',mtQ:'',mtTab:'area',gan:{},ganV:'none',ganA:'all',ganQ:''});
 let MCFG={},MCFG_OK=false,MT_SNAPPED={};
 const MT_GRP={noibo:'Nội bộ',fm:'FM',a2o:'A2O'};
 const MT_AREAS=['HA NOI','QUANG NINH','THANH HOA','VINH'];
@@ -1851,6 +1851,7 @@ const todayVN=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
 const words=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&w!=='oppo');
 const titleVN=s=>String(s||'').trim().toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
 function mtTrainer(raw){if(!raw)return'';const n=norm(raw),t=(LIVE?.trainers||[]).find(x=>norm(x.name)===n);return t?t.name:titleVN(raw)}
+function mtCur(){const l=mtPrograms().filter(p=>p.campaign_type===S.mtGrp),p=l.find(x=>pkey(x)===S.mtP)||l.find(x=>['Đang chạy','Ngày cuối'].includes(mtTime(mtRange(x)).st))||l[0];return mtCompute(p)}
 function mtRange(p){const cf=mtCfg(p);return{from:cf.from||ymdOfTs(p.start_date),to:cf.to||ymdOfTs(p.end_date||p.start_date)}}
 function mtCfg(p,mk=mkey()){return(MCFG[mk]?.cfg?.programs||{})[pkey(p)]||{}}
 function mtPrograms(){const a=`${S.year}-${p2(S.month)}-01`,b=`${S.year}-${p2(S.month)}-${p2(daysIn(S.month))}`;
@@ -1858,14 +1859,19 @@ function mtPrograms(){const a=`${S.year}-${p2(S.month)}-01`,b=`${S.year}-${p2(S.
 function mtTime(r){const tot=dnum(r.to)-dnum(r.from)+1,el=Math.max(0,Math.min(tot,dnum(todayVN())-dnum(r.from)+1));
   return{tot,el,pct:tot?el/tot:0,left:tot-el,st:el<=0?'Chưa bắt đầu':el>=tot?(dnum(todayVN())>dnum(r.to)?'Đã kết thúc':'Ngày cuối'):'Đang chạy'}}
 function mtTmap(){const m=new Map();(LIVE?.pgs||[]).forEach(p=>m.set(String(p.code),{trainer:p.trainer,shop:p.shop,channel:p.channel,area:p.area}));
-  (MCFG[mkey()]?.tmap||[]).forEach(r=>m.set(String(r.code),{...m.get(String(r.code)),...r}));return m}
+  (MCFG[mkey()]?.tmap||[]).forEach(r=>m.set(String(r.code),{...m.get(String(r.code)),...r}));
+  Object.keys(MCFG.all?.tassign||{}).forEach(c=>{const t=ganOf(c);if(t)m.set(c,{...m.get(c),ov:t})});return m}
+/* Gán trainer bằng tay: mb2_media_month month='all', key='tassign' = {mã NV:[{m:'2027-01',t:'TÊN',by,at}]}. Có hiệu lực từ tháng m trở đi, thắng file import và danh sách nhân sự; t rỗng = bỏ gán. */
+function ganOf(code,mk=mkey()){const l=(MCFG.all?.tassign?.[code]||[]).filter(x=>x.m<=mk);return l.length?l[l.length-1].t||'':''}
+function ganMerge(all,ch,mk,by){const o={...all},at=new Date().toISOString();Object.entries(ch).forEach(([c,t])=>{const l=(o[c]||[]).filter(x=>x.m!==mk),old=l.some(x=>x.m<mk&&x.t);
+  if(t||old)l.push({m:mk,t,by,at});l.sort((a,b)=>a.m.localeCompare(b.m));if(l.length)o[c]=l;else delete o[c]});return o}
 function mtCompute(p){
   const cf=mtCfg(p),C=MCFG[mkey()]||{},tm=mtTmap();
   const st=[...new Map(LIVE.staff.filter(x=>x.campaign_type===p.campaign_type&&x.program_id===p.program_id).map(x=>[String(x.employee_code),x])).values()];
   const k=cf.clips||Math.max(1,...st.map(x=>x.target||1).slice(0,1));
   const byCode=new Map(st.map(x=>[String(x.employee_code),x]));
   const mk=(code,base,src)=>{const s=byCode.get(code)||{},t=tm.get(code)||{},ok=+s.approved||0,sub=+s.submitted||0;
-    return{code,name:titleVN(base.name||s.full_name||t.name),area:String(base.area||s.area||t.area||'').toUpperCase(),trainer:mtTrainer(base.trainer||t.trainer)||'(Chưa gán trainer)',shop:base.shop||t.shop||'',ok,sub,rej:Math.max(0,sub-ok),views:+s.views||0,likes:+s.likes||0,inTT:byCode.has(code),done:ok>=k}};
+    return{code,name:titleVN(base.name||s.full_name||t.name),area:String(base.area||s.area||t.area||'').toUpperCase(),trainer:mtTrainer(t.ov||base.trainer||t.trainer)||'(Chưa gán trainer)',shop:base.shop||t.shop||'',ok,sub,rej:Math.max(0,sub-ok),views:+s.views||0,likes:+s.likes||0,inTT:byCode.has(code),done:ok>=k}};
   const demo=cf.scope==='demo'&&C.demo?.pkey===pkey(p)?C.demo.rows||[]:null;
   const rows=demo?demo.map(r=>mk(String(r.code),r)):st.map(s=>mk(String(s.employee_code),{}));
   const allClips=a=>st.filter(s=>String(s.area).toUpperCase()===a).reduce((x,s)=>x+(+s.approved||0),0);
@@ -1931,13 +1937,36 @@ function pMediaMonth(){
    <select id="mtTr" aria-label="Trainer"><option value="all">Tất cả trainer</option>${trOpts.map(n=>`<option ${n===fT?'selected':''}>${esc(n)}</option>`).join('')}</select>
    <input type="search" id="mtQ" placeholder="Tìm tên, mã NV, shop…" value="${esc(S.mtQ)}" aria-label="Tìm PG">
    <button class="btn s" id="mtCopy">📋 Copy tin nhắc</button><button class="btn s" id="mtXls">⬇ Excel</button></div>
-   ${pend.length?`<div class="scroll"><table><thead><tr><th>Khu vực</th><th>Trainer</th><th>PG</th><th>Mã NV</th><th>Shop</th><th>Clip đúng</th><th>Bị loại</th></tr></thead><tbody>${pend.slice((S.mtPg-1)*per,S.mtPg*per).map(r=>`<tr><td style="color:var(--mut)">${esc(r.area)}</td><td>${esc(r.trainer)}</td><td><b>${esc(r.name)}</b>${r.inTT?'':' <span class="tag" style="background:#fde8eb;color:var(--red)">Không có trên DS TT</span>'}</td><td>${esc(r.code)}</td><td style="font-size:10px;color:var(--mut)">${esc(r.shop)}</td><td class="n"><b style="color:${r.ok?'var(--org)':'var(--red)'}">${r.ok}/${c.k}</b></td><td class="n">${r.rej||''}</td></tr>`).join('')}</tbody></table></div>${pages>1?`<div class="pager">${Array.from({length:pages},(_,i)=>i+1).map(i=>`<button class="${i===S.mtPg?'on':''}" data-mtpg="${i}">${i}</button>`).join('')}</div>`:''}`:'<div class="note">Tất cả PG trong bộ lọc đã hoàn thành 🎉</div>'}</section>`;
+   ${pend.length?`<div class="scroll"><table><thead><tr><th>Khu vực</th><th>Trainer</th><th>PG</th><th>Mã NV</th><th>Shop</th><th>Clip đúng</th><th>Bị loại</th></tr></thead><tbody>${pend.slice((S.mtPg-1)*per,S.mtPg*per).map(r=>`<tr><td style="color:var(--mut)">${esc(r.area)}</td><td>${r.trainer===NO_TR&&ME.role==='admin'?`<button class="btn s" data-gango="${esc(r.code)}">＋ Gán trainer</button>`:esc(r.trainer)}</td><td><b>${esc(r.name)}</b>${r.inTT?'':' <span class="tag" style="background:#fde8eb;color:var(--red)">Không có trên DS TT</span>'}</td><td>${esc(r.code)}</td><td style="font-size:10px;color:var(--mut)">${esc(r.shop)}</td><td class="n"><b style="color:${r.ok?'var(--org)':'var(--red)'}">${r.ok}/${c.k}</b></td><td class="n">${r.rej||''}</td></tr>`).join('')}</tbody></table></div>${pages>1?`<div class="pager">${Array.from({length:pages},(_,i)=>i+1).map(i=>`<button class="${i===S.mtPg?'on':''}" data-mtpg="${i}">${i}</button>`).join('')}</div>`:''}`:'<div class="note">Tất cả PG trong bộ lọc đã hoàn thành 🎉</div>'}</section>`;
   const L=(C.links||{})[pkey(p)]||[],lm={};L.forEach(l=>{(lm[l.c]=lm[l.c]||[]).push(l)});
   const top=[...c.rows].filter(r=>r.ok>0).sort((a,b)=>b.ok-a.ok||b.views-a.views).slice(0,20);
   const topT=`<section class="card"><h3>Top PG theo clip đúng</h3><div class="sub">${L.length?`Link bài theo file import (${L.length} link)`:'Chưa có link bài — import file truyền thông tháng (sheet ChiTietLink) để xem link'}</div><div class="scroll"><table><thead><tr><th>#</th><th>PG</th><th>Khu vực</th><th>Trainer</th><th>Clip đúng</th><th>Lượt xem</th><th>Link bài</th></tr></thead><tbody>${top.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.area)}</td><td style="color:var(--mut)">${esc(r.trainer)}</td><td class="n">${r.ok}</td><td class="n">${r.views.toLocaleString('vi')}</td><td>${(lm[r.code]||[]).slice(0,4).map((l,j)=>`<a href="${esc(/^https?:/.test(l.u)?l.u:'#')}" target="_blank" rel="noopener" class="tag" style="${l.s==='approved'?'':'background:#fde8eb;color:var(--red)'}" title="${esc(l.s)} · ${l.v||0} view">${esc(/face|fb/i.test(l.p)?'FB':'TT')}${j+1}</a>`).join(' ')}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có PG nào có clip đúng</td></tr>'}</tbody></table></div></section>`;
-  const tabs=`<div class="utabs">${[['area','Khu vực'],['trainer','Trainer'],['pend',`Chưa hoàn thành (${c.tot.pg-c.tot.done})`],['top','Top PG & link']].map(([k,l])=>`<button class="utab ${S.mtTab===k?'on':''}" data-mtt="${k}">${l}</button>`).join('')}</div>`;
-  const body={area:areaT,trainer:trT,pend:pendT,top:topT}[S.mtTab]||areaT;
+  const tabs=`<div class="utabs">${[['area','Khu vực'],['trainer','Trainer'],['pend',`Chưa hoàn thành (${c.tot.pg-c.tot.done})`],...(ME.role==='admin'?[['gan',`Gán trainer (${c.rows.filter(r=>r.trainer===NO_TR).length})`]]:[]),['top','Top PG & link']].map(([k,l])=>`<button class="utab ${S.mtTab===k?'on':''}" data-mtt="${k}">${l}</button>`).join('')}</div>`;
+  const body={area:areaT,trainer:trT,pend:pendT,top:topT,gan:S.mtTab==='gan'&&ME.role==='admin'?ganCard(c):''}[S.mtTab]||areaT;
   return head+prog+cards+tabs+body+mtCfgCard()}
+const NO_TR='(Chưa gán trainer)';
+const ganKey=()=>{const n=Object.keys(S.gan).length;return n?`Lưu ${n} thay đổi`:'Chưa có thay đổi'};
+function ganRows(c){const on=(LIVE.pgs||[]).filter(isOn),by=new Map((LIVE.pgs||[]).map(p=>[String(p.code),p]));
+  return c.rows.map(r=>{const hr=by.get(r.code),ov=ganOf(r.code);let g=null;
+    if(r.trainer===NO_TR&&!(hr&&!isOn(hr))){const l=on.filter(p=>p.trainer&&norm(p.name)===norm(r.name)&&normArea(p.area)===normArea(r.area));if(l.length===1)g=l[0]}
+    return{...r,ov,g,off:!!hr&&!isOn(hr),miss:!hr}})}
+function ganCard(c){const all=ganRows(c),none=all.filter(r=>r.trainer===NO_TR),man=all.filter(r=>r.ov),q=norm(S.ganQ),lk=isLocked();
+  const base=S.ganV==='none'?none:S.ganV==='man'?man:all,l=base.filter(r=>(S.ganA==='all'||r.area===S.ganA)&&(!q||norm(r.name+r.code+r.shop).includes(q))).sort((a,b)=>MT_AREAS.indexOf(a.area)-MT_AREAS.indexOf(b.area)||a.name.localeCompare(b.name,'vi'));
+  const per=20,pages=Math.max(1,Math.ceil(l.length/per));S.mtPg=Math.min(S.mtPg||1,pages);const sg=l.filter(r=>r.g&&!(r.code in S.gan)).length;
+  const sel=r=>{const v=r.code in S.gan?S.gan[r.code]:r.ov,ts=[...new Set(LIVE.trainers.filter(t=>normArea(t.area)===normArea(r.area)).map(t=>t.name))].sort((a,b)=>a.localeCompare(b,'vi'));if(v&&!ts.includes(v))ts.unshift(v);
+    return `<select data-gan="${esc(r.code)}" aria-label="Trainer của ${esc(r.name)}" ${lk?'disabled':''} style="min-width:190px"><option value="">${r.ov?'↩ Bỏ gán tay':r.trainer===NO_TR?'— Chọn trainer —':'Giữ nguyên'}</option>${ts.map(t=>`<option ${t===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`};
+  const note=r=>r.off?'<span class="tag" style="background:#fde8eb;color:var(--red)">Đã nghỉ</span>':r.g?`Gợi ý: <b>${esc(r.g.trainer)}</b><br><span style="color:var(--mut)">Trùng tên, mã ${esc(r.g.code)}${r.g.shop?' · '+esc(r.g.shop):''}</span>`:r.miss?'<span style="color:var(--mut)">Mã không có trong DS nhân sự</span>':`<span style="color:var(--mut)">${esc(r.shop)}</span>`;
+  return `<section class="card"><div class="head"><div><h3>Gán trainer cho PG</h3><div class="sub">Áp dụng từ tháng ${S.month}/${S.year} trở đi cho mọi chương trình truyền thông · giữ nguyên khi import file mới</div></div><span class="sp"></span>
+   <select id="ganA" aria-label="Khu vực"><option value="all">Tất cả khu vực</option>${c.A.map(x=>`<option ${x.a===S.ganA?'selected':''}>${esc(x.a)}</option>`).join('')}</select>
+   <input type="search" id="ganQ" placeholder="Tìm tên, mã NV, shop…" value="${esc(S.ganQ)}" aria-label="Tìm PG">
+   ${sg&&!lk?`<button class="btn s" id="ganSg">✨ Điền ${sg} gợi ý</button>`:''}<button class="btn s p" id="ganSave" ${lk||!Object.keys(S.gan).length?'disabled':''}>${ganKey()}</button></div>
+   <div class="chips">${[['none','Chưa gán',none.length],['man','Đã gán tay',man.length],['all','Tất cả PG',all.length]].map(([k,t,n])=>`<button class="chip ${S.ganV===k?'on':''}" data-ganv="${k}">${t} ${n}</button>`).join('')}</div>
+   ${lk?'<div class="note w">Tháng này đã chốt dữ liệu nên không gán được. Mở chốt ở góc trên trước khi sửa.</div>':''}
+   ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Khu vực</th><th>PG</th><th>Mã NV</th><th>Trainer hiện tại</th><th>Gán cho</th><th>Ghi chú</th></tr></thead><tbody>${l.slice((S.mtPg-1)*per,S.mtPg*per).map(r=>`<tr><td style="color:var(--mut)">${esc(r.area)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.code)}</td><td>${r.trainer===NO_TR?'<span style="color:var(--red)">Chưa gán</span>':esc(r.trainer)+(r.ov?' <span class="tag">gán tay</span>':'')}</td><td>${sel(r)}</td><td><div style="font-size:10px">${note(r)}</div></td></tr>`).join('')}</tbody></table></div>${pages>1?`<div class="pager">${Array.from({length:pages},(_,i)=>i+1).map(i=>`<button class="${i===S.mtPg?'on':''}" data-mtpg="${i}">${i}</button>`).join('')}</div>`:''}`:`<div class="note">${S.ganV==='none'&&!none.length?'Tất cả PG đã có trainer 🎉':'Không có PG nào trong bộ lọc.'}</div>`}</section>`}
+function ganSet(r,v){if(v===r.ov)delete S.gan[r.code];else S.gan[r.code]=v}
+async function ganSave(b){const ch={...S.gan},n=Object.keys(ch).length,mk=mkey();if(!n||isLocked())return;b.disabled=true;b.textContent='Đang lưu…';
+  try{const{data:{session}}=await sb.auth.getSession(),by=session?.user?.email||'';await teamSave('tassign',d=>ganMerge(d,ch,mk,by));S.gan={};HM={k:'',v:[]};toast(`Đã lưu trainer cho ${n} PG`)}
+  catch(e){toast('Không lưu được: '+(e.message||e))}render()}
 function mtCfgCard(){const C=MCFG[mkey()]||{},ps=mtPrograms().filter(p=>mtCfg(p).label);
   if(!ps.length)return'';
   return `<section class="card"><h3>Cấu hình tháng ${S.month}/${S.year} (từ file import)</h3><div class="scroll"><table><thead><tr><th>Chương trình otraining</th><th>Hạng mục trong file</th><th>Thời gian</th><th>Chuẩn</th><th>Phạm vi</th><th>Target</th></tr></thead><tbody>${ps.map(p=>{const f=mtCfg(p);return `<tr><td><b>${esc(p.program_name)}</b></td><td style="font-size:10px">${esc(f.label)}</td><td>${ddmm(f.from)}–${ddmm(f.to)}</td><td>${f.clips} clip/PG</td><td>${f.scope==='demo'?'PG shop demo ('+(C.demo?.rows?.length||0)+')':'Toàn bộ PG'}</td><td>${f.targetBy?`${(f.targets||[]).reduce((s,x)=>s+x.t,0)} · theo ${f.targetBy==='area'?'KV':'trainer'}`:'Mặc định'}</td></tr>`}).join('')}</tbody></table></div><div class="sub" style="margin:8px 0 0">Bản đồ trainer: ${(C.tmap||[]).length} PG · Link bài: ${Object.values(C.links||{}).reduce((s,l)=>s+l.length,0)} link. Import lại file mới để cập nhật.</div></section>`}
@@ -2035,7 +2064,11 @@ async function mtImport(f){
 $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.mtg){S.mtGrp=d.mtg;S.mtP=null;render()}
   if(d.mtp){S.mtP=d.mtp;S.mtPg=1;render()}
-  if(d.mtt){S.mtTab=d.mtt;render()}
+  if(d.mtt){S.mtTab=d.mtt;S.mtPg=1;render()}
+  if(d.gango){S.mtTab='gan';S.ganV='none';S.ganA='all';S.ganQ=d.gango;S.mtPg=1;render()}
+  if(d.ganv){S.ganV=d.ganv;S.mtPg=1;render()}
+  if(b.id==='ganSave')return ganSave(b);
+  if(b.id==='ganSg'){const q=norm(S.ganQ);ganRows(mtCur()).filter(r=>r.g&&!(r.code in S.gan)&&(S.ganA==='all'||r.area===S.ganA)&&(!q||norm(r.name+r.code+r.shop).includes(q))).forEach(r=>ganSet(r,r.g.trainer));render()}
   if(d.mtpg){S.mtPg=+d.mtpg;render()}
   if(b.id==='mtImp')$('#mtFile').click();
   if(b.id==='mtCopy'||b.id==='mtXls'){const all=mtPrograms().filter(p=>p.campaign_type===S.mtGrp),p=all.find(x=>pkey(x)===S.mtP)||all.find(x=>['Đang chạy','Ngày cuối'].includes(mtTime(mtRange(x)).st))||all[0];if(!p)return;
@@ -2047,9 +2080,12 @@ $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');
       ['Theo khu vuc',[['Khu vực','Target','Clip đúng','% đạt','PG','PG đạt','Bị loại'],...c.A.map(x=>[x.a,x.t,x.ok,x.t?Math.round(x.ok/x.t*1000)/10:0,x.pg,x.done,x.rej]),['TỔNG',c.tot.t,c.tot.ok,c.tot.t?Math.round(c.tot.ok/c.tot.t*1000)/10:0,c.tot.pg,c.tot.done,c.tot.rej]]],
       ['Theo trainer',[['Khu vực','Trainer','Target','Clip đúng','% đạt','PG','PG đạt','Bị loại'],...c.T.map(x=>[x.a,x.n,x.t,x.ok,x.t?Math.round(x.ok/x.t*1000)/10:0,x.pg,x.done,x.rej])]]],`TruyenThong_${p.program_name.replace(/[^\p{L}\p{N}]+/gu,'_')}_${todayVN()}.xlsx`)}});
 $('#app').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
+  if(e.target.dataset.gan){const c=e.target.dataset.gan;ganSet({code:c,ov:ganOf(c)},v);const b=$('#ganSave');if(b){b.textContent=ganKey();b.disabled=!Object.keys(S.gan).length}}
+  if(id==='ganA'){S.ganA=v;S.mtPg=1;render()}
   if(id==='mtArea'){S.mtArea=v;S.mtPg=1;render()}if(id==='mtTr'){S.mtTr=v;S.mtPg=1;render()}
   if(id==='mtFile'&&e.target.files[0]){mtImport(e.target.files[0]);e.target.value=''}});
-$('#app').addEventListener('input',e=>{if(e.target.id==='mtQ'){S.mtQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#mtQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}});
+$('#app').addEventListener('input',e=>{if(e.target.id==='ganQ'){S.ganQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#ganQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}
+  if(e.target.id==='mtQ'){S.mtQ=e.target.value;S.mtPg=1;const pos=e.target.selectionStart;render();const i=$('#mtQ');if(i){i.focus();i.setSelectionRange(pos,pos)}}});
 
 /* ---------- TRANG CỦA SALE: máy chủ chỉ trả về số của bản thân sale và PG sale phụ trách (hàm mb2_sale_data) ---------- */
 Object.assign(S,{slTab:'me',slQ:'',slLes:'',slP:''});

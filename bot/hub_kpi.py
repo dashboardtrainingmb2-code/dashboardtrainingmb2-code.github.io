@@ -125,6 +125,10 @@ def media(tables, conf, month, trainers):
         people[str(p["code"])] = {"trainer": name, "area": p.get("area")}
     for r in C.get("tmap") or []:
         people[str(r["code"])] = {**people.get(str(r["code"]), {}), **r}
+    for code, hist in ((conf.get("all") or {}).get("tassign") or {}).items():   # gán tay trên Hub, hiệu lực từ tháng m
+        hit = [x for x in hist if x["m"] <= month]
+        if hit and hit[-1].get("t"):
+            people[code] = {**people.get(code, {}), "ov": hit[-1]["t"]}
     first, last = month + "-01", month + "-31"
     out = []
     for p in tables["media_programs"]:
@@ -148,7 +152,7 @@ def media(tables, conf, month, trainers):
         for code, b in base:
             s, t = staff.get(code, {}), people.get(code, {})
             rows.append({"area": str(b.get("area") or s.get("area") or t.get("area") or "").upper(),
-                         "trainer": trainer(b.get("trainer") or t.get("trainer")),
+                         "trainer": trainer(t.get("ov") or b.get("trainer") or t.get("trainer")),
                          "ok": num(s.get("approved"))})
         by, targets = cf.get("targetBy"), cf.get("targets") or []
         A = {}

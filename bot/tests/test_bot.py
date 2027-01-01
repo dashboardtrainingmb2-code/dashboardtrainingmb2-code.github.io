@@ -324,3 +324,13 @@ def test_change_secret(cfg, tmp_path, monkeypatch, capsys):
     assert json.loads(khoa.Box("config", new).open((tmp_path / "config.enc").read_bytes()))["leader_staff_id"] == "L"
     assert (tmp_path / "runtime/khoi_dong_lai.txt").exists()
     out = capsys.readouterr().out; assert new not in out and old not in out
+
+
+def test_gan_tay_tren_hub():
+    t = tables()
+    t["media_month"].append(dict(month="all", key="tassign", data={"2": [dict(m="2026-12", t=A)], "1": [dict(m="2027-01", t=B)]}))
+    conf = {}
+    for r in t["media_month"]:
+        conf.setdefault(r["month"], {})[r["key"]] = r["data"]
+    ok = {x["n"]: x["ok"] for x in hub_kpi.media(t, conf, "2026-12", t["trainers"])[0]["T"]}
+    assert ok[A] == 1505 and ok[B] == 0   # mã 2 chuyển sang A; mã 1 chưa đến tháng hiệu lực
